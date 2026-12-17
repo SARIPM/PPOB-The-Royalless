@@ -1864,6 +1864,11 @@
             document.getElementById('modalFeedback').classList.remove('error');
             document.getElementById('modalReceipt').classList.add('hidden');
 
+            const inquiryBtn = document.getElementById('btnModalInquiry');
+            if (inquiryBtn) {
+                inquiryBtn.classList.toggle('hidden', service.kind !== 'postpaid');
+            }
+
             const grid = document.getElementById('modalDenomGrid');
             grid.innerHTML = service.denoms.map((d, idx) => `
                 <button type="button" class="denom-option ${idx === 0 ? 'selected' : ''}" data-idx="${idx}">
