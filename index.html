@@ -29,7 +29,7 @@
             --mint-100: #dcfce7;
             --mint-50: #f0fdf4;
 
-            --bg-app: #e0f2fe;
+            --bg-app: linear-gradient(160deg, #bae6fd 0%, #38bdf8 48%, #7dd3fc 100%);
             --bg-surface: #ffffff;
             --bg-muted: #f0f9ff;
             --text-primary: #082f49;
@@ -66,7 +66,8 @@
 
         html, body {
             font-family: var(--font-sans);
-            background-color: var(--bg-app);
+            background: var(--bg-app);
+            background-attachment: fixed;
             color: var(--text-primary);
             line-height: 1.5;
             overflow-x: hidden;
