@@ -1198,6 +1198,41 @@
                     <button type="submit" class="btn btn-soft btn-sm">+ Tambah ke Layanan</button>
                 </div>
             </form>
+
+            <div class="page-header" style="margin-top:24px; padding-top:18px; border-top:1px solid var(--border-subtle);">
+                <div>
+                    <h3 class="page-title" style="font-size:0.96rem;">Pengaturan Produk &amp; Daftar Harga</h3>
+                    <p class="page-subtitle">Ubah kode SKU IAK, nama produk, atau harga jual langsung dari tabel di bawah.</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btnResetCatalog">Reset Default</button>
+            </div>
+
+            <div class="form-row-2" style="margin-bottom:12px;">
+                <div class="form-group">
+                    <label for="manageServiceFilter">Filter Layanan</label>
+                    <select id="manageServiceFilter"></select>
+                </div>
+                <div class="form-group">
+                    <label for="manageSearchInput">Cari Produk / SKU</label>
+                    <input type="search" id="manageSearchInput" placeholder="Cari Pulsa, PULSA5, Token..." />
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Layanan</th>
+                            <th>Kode SKU</th>
+                            <th>Nama Produk</th>
+                            <th>Harga Jual (Rp)</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="manageCatalogTableBody"></tbody>
+                </table>
+            </div>
+            <div id="manageCatalogFeedback" class="feedback-text"></div>
         </section>
     </main>
 
@@ -1704,6 +1739,7 @@
             const serviceSelect = document.getElementById('quickServiceSelect');
             const denomSelect = document.getElementById('quickDenomSelect');
             const newDenomSelect = document.getElementById('newDenomService');
+            const manageFilter = document.getElementById('manageServiceFilter');
 
             const allItems = state.sections.flatMap((s) => s.items);
             const currentVal = serviceSelect.value || allItems[0]?.id;
@@ -1712,6 +1748,12 @@
                 .map((item) => `<option value="${item.id}">${item.name}</option>`)
                 .join('');
             newDenomSelect.innerHTML = serviceSelect.innerHTML;
+
+            if (manageFilter) {
+                const prevFilter = manageFilter.value || 'all';
+                manageFilter.innerHTML = `<option value="all">Semua Layanan</option>` + serviceSelect.innerHTML;
+                manageFilter.value = prevFilter;
+            }
 
             if (currentVal) serviceSelect.value = currentVal;
 
@@ -1724,215 +1766,89 @@
             document.getElementById('quickAmountInput').value = selectedItem.denoms[0]?.price || 0;
         }
 
-        function buildReceiptText(entry) {
-            return [
-                '====================================',
-                `       ${(state.merchantName || 'THE ROYALLESS').toUpperCase()}`,
-                '====================================',
-                `Waktu   : ${entry.time}`,
-                `Ref ID  : ${entry.refId}`,
-                `Layanan : ${entry.serviceName}`,
-                `Produk  : ${entry.denomLabel}`,
-                `Tujuan  : ${entry.customerId}`,
-                `Total   : ${formatIdr(entry.amount)}`,
-                `Status  : ${entry.status}`,
-                '====================================',
-                'Terima kasih atas transaksi Anda.'
-            ].join('\n');
-        }
+        function renderManageCatalogTable() {
+            const tbody = document.getElementById('manageCatalogTableBody');
+            if (!tbody) return;
 
-        async function executeTransaction({ service, denom, customerId, amount, feedbackEl, receiptEl }) {
-            if (!service || !denom || !customerId) {
-                feedbackEl.textContent = 'Lengkapi pilihan layanan/nominal dan nomor tujuan.';
-                feedbackEl.classList.add('error');
-                return;
-            }
+            const filterServiceId = document.getElementById('manageServiceFilter')?.value || 'all';
+            const query = (document.getElementById('manageSearchInput')?.value || '').trim().toLowerCase();
 
-            if (amount < 0 || state.saldo < amount) {
-                feedbackEl.textContent = 'Saldo kasir tidak mencukupi untuk memproses transaksi.';
-                feedbackEl.classList.add('error');
-                return;
-            }
-
-            const refId = 'RYL-' + Date.now();
-            const time = new Date().toLocaleString('id-ID');
-            let statusText = 'BERHASIL (SIMULASI)';
-
-            if (state.mode === 'live' && state.backendUrl) {
-                try {
-                    feedbackEl.textContent = 'Mengirim transaksi ke server backend...';
-                    feedbackEl.classList.remove('error');
-
-                    const endpoint = service.kind === 'postpaid' ? '/api/iak/pay-bill' : '/api/iak/topup';
-                    const payload = service.kind === 'postpaid'
-                        ? { refId, billType: service.billCode || denom.sku, customerId }
-                        : { refId, sku: denom.sku, customerId };
-
-                    const res = await fetch(`${state.backendUrl}${endpoint}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
+            const rows = [];
+            state.sections.forEach((sec) => {
+                sec.items.forEach((item) => {
+                    if (filterServiceId !== 'all' && item.id !== filterServiceId) return;
+                    item.denoms.forEach((d, idx) => {
+                        const match = !query
+                            || item.name.toLowerCase().includes(query)
+                            || d.sku.toLowerCase().includes(query)
+                            || d.label.toLowerCase().includes(query);
+                        if (match) {
+                            rows.push({ serviceId: item.id, serviceName: item.name, denomIndex: idx, ...d });
+                        }
                     });
-                    const data = await res.json();
-                    if (!res.ok || !data.success) {
-                        feedbackEl.textContent = data.message || 'Transaksi backend gagal diproses.';
-                        feedbackEl.classList.add('error');
-                        return;
-                    }
-                    statusText = data.status || 'SUCCESS';
-                } catch (err) {
-                    feedbackEl.textContent = `Gagal terhubung ke backend: ${err.message}`;
-                    feedbackEl.classList.add('error');
-                    return;
-                }
-            }
-
-            state.saldo -= amount;
-            const entry = {
-                time,
-                refId,
-                serviceName: service.name,
-                denomLabel: denom.label,
-                customerId,
-                amount,
-                status: statusText
-            };
-            state.history.unshift(entry);
-            saveState();
-            updateHeader();
-            renderHistoryTable();
-
-            receiptEl.classList.remove('hidden');
-            receiptEl.textContent = buildReceiptText(entry);
-            feedbackEl.textContent = `Transaksi ${refId} berhasil dicatat.`;
-            feedbackEl.classList.remove('error');
-        }
-
-        async function executeInquiry({ service, denom, customerId, feedbackEl, amountInputEl }) {
-            if (!customerId) {
-                feedbackEl.textContent = 'Masukkan ID Pelanggan / Nomor Tujuan terlebih dahulu.';
-                feedbackEl.classList.add('error');
-                return;
-            }
-
-            if (state.mode === 'live' && state.backendUrl) {
-                try {
-                    feedbackEl.textContent = 'Mengecek tagihan ke server backend...';
-                    feedbackEl.classList.remove('error');
-                    const res = await fetch(`${state.backendUrl}/api/iak/inquiry`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            billType: service.billCode || denom.sku,
-                            customerId
-                        })
-                    });
-                    const data = await res.json();
-                    if (!res.ok || !data.success) {
-                        feedbackEl.textContent = data.message || 'Gagal cek tagihan.';
-                        feedbackEl.classList.add('error');
-                        return;
-                    }
-                    const total = Number(data.totalAmount || data.amount || 0);
-                    if (amountInputEl && total > 0) amountInputEl.value = total;
-                    feedbackEl.textContent = `Tagihan a.n ${data.customerName || 'Pelanggan'}: ${formatIdr(total)}`;
-                    feedbackEl.classList.remove('error');
-                    return;
-                } catch (err) {
-                    feedbackEl.textContent = `Gagal cek tagihan: ${err.message}`;
-                    feedbackEl.classList.add('error');
-                    return;
-                }
-            }
-
-            const sampleBill = 85000;
-            if (amountInputEl) amountInputEl.value = sampleBill;
-            feedbackEl.textContent = `Cek Tagihan (${service.name}) untuk ${customerId}: Estimasi ${formatIdr(sampleBill)} (Simulasi)`;
-            feedbackEl.classList.remove('error');
-        }
-
-        function openServiceModal(service) {
-            activeModalService = service;
-            activeModalDenomIndex = 0;
-
-            document.getElementById('serviceModalTitle').textContent = service.name;
-            document.getElementById('modalCustomerLabel').textContent = service.kind === 'postpaid'
-                ? 'ID Pelanggan / Nomor Tagihan'
-                : 'Nomor HP / Nomor Tujuan';
-            document.getElementById('modalCustomerId').value = '';
-            document.getElementById('modalFeedback').textContent = '';
-            document.getElementById('modalFeedback').classList.remove('error');
-            document.getElementById('modalReceipt').classList.add('hidden');
-
-            const inquiryBtn = document.getElementById('btnModalInquiry');
-            if (inquiryBtn) {
-                inquiryBtn.classList.toggle('hidden', service.kind !== 'postpaid');
-            }
-
-            const grid = document.getElementById('modalDenomGrid');
-            grid.innerHTML = service.denoms.map((d, idx) => `
-                <button type="button" class="denom-option ${idx === 0 ? 'selected' : ''}" data-idx="${idx}">
-                    <div class="denom-name">${d.label}</div>
-                    <div class="denom-price">${formatIdr(d.price)}</div>
-                </button>
-            `).join('');
-
-            document.getElementById('modalAmount').value = service.denoms[0]?.price || 0;
-
-            grid.querySelectorAll('.denom-option').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    activeModalDenomIndex = Number(btn.getAttribute('data-idx')) || 0;
-                    grid.querySelectorAll('.denom-option').forEach((b) => b.classList.remove('selected'));
-                    btn.classList.add('selected');
-                    document.getElementById('modalAmount').value = service.denoms[activeModalDenomIndex]?.price || 0;
                 });
             });
 
-            document.getElementById('serviceModal').classList.add('open');
-        }
-
-        function renderHistoryTable() {
-            const tbody = document.getElementById('historyTableBody');
-            if (state.history.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada riwayat transaksi.</td></tr>`;
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada produk yang cocok dengan filter.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = state.history.map((trx) => `
-                <tr>
-                    <td>${trx.time}</td>
-                    <td><code>${trx.refId}</code></td>
-                    <td><strong>${trx.serviceName}</strong><br /><span style="font-size:0.75rem; color:var(--text-secondary);">${trx.denomLabel}</span></td>
-                    <td>${trx.customerId}</td>
-                    <td>${formatIdr(trx.amount)}</td>
-                    <td><span class="badge badge-success">${trx.status}</span></td>
+            tbody.innerHTML = rows.map((row) => `
+                <tr data-service-id="${row.serviceId}" data-denom-index="${row.denomIndex}">
+                    <td><strong>${row.serviceName}</strong></td>
+                    <td><input type="text" class="edit-sku" value="${row.sku}" style="min-width:110px; padding:6px 8px; font-family:var(--font-mono); font-size:0.78rem;" /></td>
+                    <td><input type="text" class="edit-label" value="${row.label}" style="min-width:160px; padding:6px 8px; font-size:0.8rem;" /></td>
+                    <td><input type="number" class="edit-price" min="0" value="${row.price}" style="min-width:110px; padding:6px 8px; font-size:0.8rem;" /></td>
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-soft btn-sm btn-save-denom">Simpan</button>
+                        <button type="button" class="btn btn-danger btn-sm btn-del-denom">Hapus</button>
+                    </td>
                 </tr>
             `).join('');
-        }
 
-        function renderNotes() {
-            const container = document.getElementById('notesListContainer');
-            if (state.notes.length === 0) {
-                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.84rem; margin-top:10px;">Belum ada catatan tersimpan.</p>`;
-                return;
-            }
+            const feedbackEl = document.getElementById('manageCatalogFeedback');
 
-            container.innerHTML = state.notes.map((n) => `
-                <div class="note-card">
-                    <div class="note-text">${n.text}</div>
-                    <div class="note-meta">
-                        <span>${n.time}</span>
-                        <button type="button" class="btn btn-danger btn-sm btn-del-note" data-id="${n.id}">Hapus</button>
-                    </div>
-                </div>
-            `).join('');
-
-            container.querySelectorAll('.btn-del-note').forEach((btn) => {
+            tbody.querySelectorAll('.btn-save-denom').forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    const id = btn.getAttribute('data-id');
-                    state.notes = state.notes.filter((item) => item.id !== id);
+                    const tr = btn.closest('tr');
+                    const serviceId = tr.getAttribute('data-service-id');
+                    const denomIndex = Number(tr.getAttribute('data-denom-index'));
+                    const target = findServiceById(serviceId);
+                    if (!target || !target.denoms[denomIndex]) return;
+
+                    const newSku = tr.querySelector('.edit-sku').value.trim();
+                    const newLabel = tr.querySelector('.edit-label').value.trim();
+                    const newPrice = Number(tr.querySelector('.edit-price').value) || 0;
+
+                    if (!newSku || !newLabel) {
+                        feedbackEl.textContent = 'SKU dan Nama Produk tidak boleh kosong.';
+                        feedbackEl.classList.add('error');
+                        return;
+                    }
+
+                    target.denoms[denomIndex] = { sku: newSku, label: newLabel, price: newPrice };
                     saveState();
-                    renderNotes();
+                    populateQuickFormSelectors();
+                    feedbackEl.textContent = `Berhasil memperbarui ${newLabel} (${newSku}) — ${formatIdr(newPrice)}.`;
+                    feedbackEl.classList.remove('error');
+                });
+            });
+
+            tbody.querySelectorAll('.btn-del-denom').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const tr = btn.closest('tr');
+                    const serviceId = tr.getAttribute('data-service-id');
+                    const denomIndex = Number(tr.getAttribute('data-denom-index'));
+                    const target = findServiceById(serviceId);
+                    if (!target || !target.denoms[denomIndex]) return;
+
+                    const removed = target.denoms.splice(denomIndex, 1)[0];
+                    saveState();
+                    populateQuickFormSelectors();
+                    renderManageCatalogTable();
+                    feedbackEl.textContent = `Item "${removed.label}" dihapus dari ${target.name}.`;
+                    feedbackEl.classList.remove('error');
                 });
             });
         }
@@ -1955,6 +1871,232 @@
             });
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+            if (!tbody) return;
+
+            if (!Array.isArray(state.history) || state.history.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada riwayat transaksi.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = state.history.map((trx) => `
+                <tr>
+                    <td>${trx.time || '-'}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.76rem;">${trx.refId || '-'}</td>
+                    <td><strong>${trx.serviceName || '-'}</strong><div style="font-size:0.74rem; color:var(--text-secondary);">${trx.productLabel || ''}</div></td>
+                    <td>${trx.customerId || '-'}</td>
+                    <td><strong>${formatIdr(trx.amount || 0)}</strong></td>
+                    <td><span class="badge ${trx.status === 'PENDING' ? 'badge-warning' : 'badge-success'}">${trx.status || 'SUCCESS'}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesListContainer');
+            if (!container) return;
+
+            if (!Array.isArray(state.notes) || state.notes.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.86rem;">Belum ada catatan kasir.</p>`;
+                return;
+            }
+
+            container.innerHTML = state.notes.map((note) => `
+                <div class="note-card">
+                    <div class="note-text">${note.text}</div>
+                    <div class="note-meta">
+                        <span>${note.time || ''}</span>
+                        <button type="button" class="btn btn-danger btn-sm btn-del-note" data-note-id="${note.id}">Hapus</button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('.btn-del-note').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-note-id');
+                    state.notes = state.notes.filter((n) => n.id !== id);
+                    saveState();
+                    renderNotes();
+                });
+            });
+        }
+
+        function openServiceModal(item) {
+            activeModalService = item;
+            activeModalDenomIndex = 0;
+
+            document.getElementById('serviceModalTitle').textContent = item.name;
+            document.getElementById('modalCustomerId').value = '';
+            document.getElementById('modalFeedback').textContent = '';
+            document.getElementById('modalFeedback').classList.remove('error');
+            document.getElementById('modalReceipt').classList.add('hidden');
+            document.getElementById('modalReceipt').textContent = '';
+
+            // Tampilkan tombol Cek Tagihan hanya untuk layanan Pascabayar / Tagihan
+            const inquiryBtn = document.getElementById('btnModalInquiry');
+            if (inquiryBtn) {
+                inquiryBtn.classList.toggle('hidden', item.kind !== 'postpaid');
+            }
+
+            const denomGrid = document.getElementById('modalDenomGrid');
+            const denoms = Array.isArray(item.denoms) && item.denoms.length > 0
+                ? item.denoms
+                : [{ sku: item.id.toUpperCase(), label: item.name, price: 0 }];
+
+            denomGrid.innerHTML = denoms.map((d, idx) => `
+                <button type="button" class="denom-option ${idx === 0 ? 'selected' : ''}" data-idx="${idx}">
+                    <div class="denom-name">${d.label}</div>
+                    <div class="denom-price">${formatIdr(d.price)}</div>
+                </button>
+            `).join('');
+
+            document.getElementById('modalAmount').value = denoms[0]?.price || 0;
+
+            denomGrid.querySelectorAll('.denom-option').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    denomGrid.querySelectorAll('.denom-option').forEach((b) => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    activeModalDenomIndex = Number(btn.getAttribute('data-idx')) || 0;
+                    document.getElementById('modalAmount').value = denoms[activeModalDenomIndex]?.price || 0;
+                });
+            });
+
+            document.getElementById('serviceModal').classList.add('open');
+        }
+
+        async function executeInquiry({ service, denom, customerId, feedbackEl, amountInputEl }) {
+            if (!service || !customerId) {
+                feedbackEl.textContent = 'Masukkan nomor tujuan atau ID pelanggan terlebih dahulu.';
+                feedbackEl.classList.add('error');
+                return;
+            }
+
+            feedbackEl.textContent = 'Mengecek tagihan...';
+            feedbackEl.classList.remove('error');
+
+            if (state.mode === 'live' && state.backendUrl) {
+                try {
+                    const res = await fetch(`${state.backendUrl}/api/iak/inquiry`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            billType: service.billCode || denom?.sku || service.id.toUpperCase(),
+                            customerId
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        feedbackEl.textContent = data.message || 'Gagal cek tagihan ke IAK.';
+                        feedbackEl.classList.add('error');
+                        return;
+                    }
+                    if (amountInputEl && data.totalAmount) {
+                        amountInputEl.value = data.totalAmount;
+                    }
+                    feedbackEl.textContent = `Tagihan ditemukan: ${data.customerName} — Total ${formatIdr(data.totalAmount)}`;
+                    feedbackEl.classList.remove('error');
+                } catch (err) {
+                    feedbackEl.textContent = `Gagal terhubung ke backend: ${err.message}`;
+                    feedbackEl.classList.add('error');
+                }
+                return;
+            }
+
+            // Simulasi lokal
+            const simulatedTotal = (Number(denom?.price) || 2500) + 50000;
+            if (amountInputEl) amountInputEl.value = simulatedTotal;
+            feedbackEl.textContent = `[Simulasi] Tagihan ${service.name} (${customerId}): ${formatIdr(simulatedTotal)}`;
+            feedbackEl.classList.remove('error');
+        }
+
+        async function executeTransaction({ service, denom, customerId, amount, feedbackEl, receiptEl }) {
+            if (!service || !customerId) {
+                feedbackEl.textContent = 'Nomor tujuan / ID pelanggan wajib diisi.';
+                feedbackEl.classList.add('error');
+                return;
+            }
+
+            const total = Number(amount) || 0;
+            if (state.saldo < total) {
+                feedbackEl.textContent = 'Saldo kasir tidak mencukupi. Silakan isi saldo terlebih dahulu.';
+                feedbackEl.classList.add('error');
+                return;
+            }
+
+            const refId = `TRX-${Date.now()}`;
+            feedbackEl.textContent = 'Memproses transaksi...';
+            feedbackEl.classList.remove('error');
+            if (receiptEl) receiptEl.classList.add('hidden');
+
+            let status = 'SUCCESS';
+            let sn = `SN${Math.floor(100000000 + Math.random() * 900000000)}`;
+
+            if (state.mode === 'live' && state.backendUrl) {
+                try {
+                    const isPostpaid = service.kind === 'postpaid';
+                    const endpoint = isPostpaid ? '/api/iak/pay-bill' : '/api/iak/topup';
+                    const payload = isPostpaid
+                        ? { refId, billType: service.billCode || denom?.sku, customerId }
+                        : { refId, sku: denom?.sku || service.id.toUpperCase(), customerId };
+
+                    const res = await fetch(`${state.backendUrl}${endpoint}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        feedbackEl.textContent = data.message || 'Transaksi gagal diproses oleh IAK.';
+                        feedbackEl.classList.add('error');
+                        return;
+                    }
+                    status = data.status || 'SUCCESS';
+                    sn = data.sn || sn;
+                } catch (err) {
+                    feedbackEl.textContent = `Gagal terhubung ke backend: ${err.message}`;
+                    feedbackEl.classList.add('error');
+                    return;
+                }
+            }
+
+            state.saldo -= total;
+            const timeStr = new Date().toLocaleString('id-ID');
+            const record = {
+                refId,
+                time: timeStr,
+                serviceName: service.name,
+                productLabel: denom?.label || service.name,
+                customerId,
+                amount: total,
+                status,
+                sn
+            };
+
+            state.history.unshift(record);
+            saveState();
+            updateHeader();
+            renderHistoryTable();
+
+            feedbackEl.textContent = `Transaksi ${status}! Ref: ${refId}`;
+            feedbackEl.classList.remove('error');
+
+            if (receiptEl) {
+                receiptEl.textContent = [
+                    `=== STRUK ${state.merchantName.toUpperCase()} ===`,
+                    `Waktu   : ${timeStr}`,
+                    `Ref ID  : ${refId}`,
+                    `Layanan : ${record.serviceName}`,
+                    `Produk  : ${record.productLabel}`,
+                    `Tujuan  : ${customerId}`,
+                    `SN/Ref  : ${sn}`,
+                    `Total   : ${formatIdr(total)}`,
+                    `Status  : ${status}`,
+                    `==============================`
+                ].join('\n');
+                receiptEl.classList.remove('hidden');
+            }
         }
 
         function bindEvents() {
@@ -2149,8 +2291,28 @@
                 target.denoms.push({ sku, label, price });
                 saveState();
                 populateQuickFormSelectors();
+                renderManageCatalogTable();
                 e.target.reset();
             });
+
+            // Filter, Cari & Reset Pengaturan Produk & Daftar Harga
+            const manageFilter = document.getElementById('manageServiceFilter');
+            const manageSearch = document.getElementById('manageSearchInput');
+            const btnResetCatalog = document.getElementById('btnResetCatalog');
+            if (manageFilter) manageFilter.addEventListener('change', renderManageCatalogTable);
+            if (manageSearch) manageSearch.addEventListener('input', renderManageCatalogTable);
+            if (btnResetCatalog) {
+                btnResetCatalog.addEventListener('click', () => {
+                    state.sections = JSON.parse(JSON.stringify(SERVICE_SECTIONS));
+                    saveState();
+                    populateQuickFormSelectors();
+                    renderServiceSections();
+                    renderManageCatalogTable();
+                    const feedbackEl = document.getElementById('manageCatalogFeedback');
+                    feedbackEl.textContent = 'Daftar produk & harga berhasil dikembalikan ke default.';
+                    feedbackEl.classList.remove('error');
+                });
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -2160,6 +2322,7 @@
             renderFilterChips();
             renderServiceSections();
             populateQuickFormSelectors();
+            renderManageCatalogTable();
             renderHistoryTable();
             renderNotes();
         });
