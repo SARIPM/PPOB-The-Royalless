@@ -1335,15 +1335,42 @@
 
             <form id="topupModalForm" class="form-grid">
                 <div class="form-group">
+                    <label for="topupMethodSelect">Metode Deposit</label>
+                    <select id="topupMethodSelect">
+                        <option value="qris">QRIS (Otomatis / Instan)</option>
+                        <option value="manual">Manual Kasir / Setoran Tunai</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label for="topupAmountInput">Nominal Isi Saldo (Rp)</label>
                     <input type="number" id="topupAmountInput" min="1000" step="1000" placeholder="100000" required />
                 </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    <button type="button" class="btn btn-outline btn-sm btn-quick-nominal" data-nominal="50000">50rb</button>
+                    <button type="button" class="btn btn-outline btn-sm btn-quick-nominal" data-nominal="100000">100rb</button>
+                    <button type="button" class="btn btn-outline btn-sm btn-quick-nominal" data-nominal="250000">250rb</button>
+                    <button type="button" class="btn btn-outline btn-sm btn-quick-nominal" data-nominal="500000">500rb</button>
+                </div>
                 <div class="form-group">
                     <label for="topupNoteInput">Keterangan</label>
-                    <input type="text" id="topupNoteInput" placeholder="Setoran saldo kasir" />
+                    <input type="text" id="topupNoteInput" placeholder="Deposit saldo via QRIS" />
                 </div>
-                <button type="submit" class="btn btn-primary">Tambah Saldo</button>
+                <button type="submit" class="btn btn-primary" id="btnSubmitTopup">Buat Kode QRIS</button>
             </form>
+
+            <div id="qrisDepositPanel" class="hidden" style="margin-top:14px; padding:14px; border:1.5px dashed var(--mint-500); border-radius:var(--radius-md); background:var(--mint-50); text-align:center;">
+                <div style="font-size:0.78rem; font-weight:800; color:var(--mint-700); text-transform:uppercase; letter-spacing:0.04em;">QRIS The Royalless</div>
+                <div id="qrisDepositAmount" style="font-size:1.2rem; font-weight:800; color:var(--sky-950); margin:4px 0;">Rp0</div>
+                <div id="qrisDepositRef" style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-secondary); margin-bottom:10px;">REF: -</div>
+                <div style="display:inline-block; background:#ffffff; padding:10px; border-radius:var(--radius-md); border:1px solid var(--border-subtle); box-shadow:var(--shadow-sm);">
+                    <svg id="qrisDepositSvg" width="168" height="168" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg" aria-label="Kode QRIS Deposit"></svg>
+                </div>
+                <div style="font-size:0.74rem; color:var(--text-secondary); margin-top:8px;">Scan menggunakan DANA, OVO, GoPay, ShopeePay, LinkAja, atau Mobile Banking.</div>
+                <div style="display:flex; gap:8px; margin-top:12px;">
+                    <button type="button" class="btn btn-primary" style="flex:1;" id="btnConfirmQrisPaid">Konfirmasi Sudah Bayar</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="btnCancelQris">Batal</button>
+                </div>
+            </div>
 
             <form id="modeModalForm" class="form-grid hidden">
                 <div class="form-group">
@@ -2355,6 +2382,7 @@
                 document.getElementById('utilityModalTitle').textContent = 'Isi Saldo Kasir';
                 topupForm.classList.remove('hidden');
                 modeForm.classList.add('hidden');
+                document.getElementById('qrisDepositPanel').classList.add('hidden');
                 utilFeedback.textContent = '';
                 utilModal.classList.add('open');
             }
@@ -2363,6 +2391,7 @@
                 document.getElementById('utilityModalTitle').textContent = 'Pengaturan Mode API';
                 topupForm.classList.add('hidden');
                 modeForm.classList.remove('hidden');
+                document.getElementById('qrisDepositPanel').classList.add('hidden');
                 document.getElementById('modeSelectInput').value = state.mode;
                 document.getElementById('modeBackendUrlInput').value = state.backendUrl || '';
                 utilFeedback.textContent = '';
@@ -2376,29 +2405,127 @@
                 utilModal.classList.remove('open');
             });
 
+            // Pilih nominal cepat pada form deposit
+            document.querySelectorAll('.btn-quick-nominal').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('topupAmountInput').value = btn.getAttribute('data-nominal');
+                });
+            });
+
+            // Ubah label tombol sesuai metode deposit
+            const topupMethodSelect = document.getElementById('topupMethodSelect');
+            const btnSubmitTopup = document.getElementById('btnSubmitTopup');
+            topupMethodSelect.addEventListener('change', () => {
+                const isQris = topupMethodSelect.value === 'qris';
+                btnSubmitTopup.textContent = isQris ? 'Buat Kode QRIS' : 'Tambah Saldo';
+                document.getElementById('qrisDepositPanel').classList.add('hidden');
+            });
+
+            // Generator pola QR SVG deterministik berdasarkan kode referensi
+            function renderQrisPatternSvg(seedText) {
+                const svg = document.getElementById('qrisDepositSvg');
+                if (!svg) return;
+                const size = 21;
+                let hash = 0;
+                for (let i = 0; i < seedText.length; i++) {
+                    hash = ((hash << 5) - hash + seedText.charCodeAt(i)) | 0;
+                }
+                const inFinder = (r, c) =>
+                    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+                let rects = `<rect width="21" height="21" fill="#ffffff"/>`;
+                const drawFinder = (ox, oy) => {
+                    rects += `<rect x="${ox}" y="${oy}" width="7" height="7" fill="#082f49"/>`;
+                    rects += `<rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" fill="#ffffff"/>`;
+                    rects += `<rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" fill="#16a34a"/>`;
+                };
+                drawFinder(0, 0);
+                drawFinder(size - 7, 0);
+                drawFinder(0, size - 7);
+
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (inFinder(r, c)) continue;
+                        const bit = Math.abs(Math.sin(hash + r * 31 + c * 17)) > 0.45;
+                        if (bit) {
+                            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#082f49"/>`;
+                        }
+                    }
+                }
+                svg.innerHTML = rects;
+            }
+
+            let pendingQrisDeposit = null;
+
             topupForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const nominal = Number(document.getElementById('topupAmountInput').value) || 0;
-                if (nominal <= 0) {
-                    utilFeedback.textContent = 'Masukkan nominal saldo yang valid.';
+                const method = topupMethodSelect.value;
+                const note = document.getElementById('topupNoteInput').value.trim();
+
+                if (nominal < 1000) {
+                    utilFeedback.textContent = 'Minimal deposit adalah Rp1.000.';
                     utilFeedback.classList.add('error');
                     return;
                 }
+
+                if (method === 'qris') {
+                    const refId = `QRIS-${Date.now()}`;
+                    pendingQrisDeposit = { refId, nominal, note: note || 'Deposit saldo via QRIS' };
+                    document.getElementById('qrisDepositAmount').textContent = formatIdr(nominal);
+                    document.getElementById('qrisDepositRef').textContent = `REF: ${refId}`;
+                    renderQrisPatternSvg(`${refId}|${nominal}`);
+                    document.getElementById('qrisDepositPanel').classList.remove('hidden');
+                    utilFeedback.textContent = 'Kode QRIS siap. Silakan scan lalu konfirmasi pembayaran.';
+                    utilFeedback.classList.remove('error');
+                    return;
+                }
+
                 state.saldo += nominal;
+                state.history.unshift({
+                    refId: `DEP-${Date.now()}`,
+                    time: new Date().toLocaleString('id-ID'),
+                    serviceName: 'Deposit Saldo',
+                    productLabel: note || 'Setoran Manual Kasir',
+                    customerId: state.merchantName || 'The Royalless',
+                    amount: nominal,
+                    status: 'SUCCESS'
+                });
                 saveState();
                 updateHeader();
+                renderHistoryTable();
                 utilFeedback.textContent = `Saldo bertambah ${formatIdr(nominal)}.`;
                 utilFeedback.classList.remove('error');
                 topupForm.reset();
             });
 
-            modeForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                state.mode = document.getElementById('modeSelectInput').value;
-                state.backendUrl = document.getElementById('modeBackendUrlInput').value.trim().replace(/\/+$/, '');
+            document.getElementById('btnConfirmQrisPaid').addEventListener('click', () => {
+                if (!pendingQrisDeposit) return;
+                const { refId, nominal, note } = pendingQrisDeposit;
+                state.saldo += nominal;
+                state.history.unshift({
+                    refId,
+                    time: new Date().toLocaleString('id-ID'),
+                    serviceName: 'Deposit QRIS',
+                    productLabel: note,
+                    customerId: state.merchantName || 'The Royalless',
+                    amount: nominal,
+                    status: 'SUCCESS'
+                });
+                pendingQrisDeposit = null;
                 saveState();
                 updateHeader();
-                utilFeedback.textContent = 'Pengaturan mode API tersimpan.';
+                renderHistoryTable();
+                document.getElementById('qrisDepositPanel').classList.add('hidden');
+                topupForm.reset();
+                utilFeedback.textContent = `Deposit QRIS ${formatIdr(nominal)} berhasil masuk ke saldo!`;
+                utilFeedback.classList.remove('error');
+            });
+
+            document.getElementById('btnCancelQris').addEventListener('click', () => {
+                pendingQrisDeposit = null;
+                document.getElementById('qrisDepositPanel').classList.add('hidden');
+                utilFeedback.textContent = 'Permintaan deposit QRIS dibatalkan.';
                 utilFeedback.classList.remove('error');
             });
 
