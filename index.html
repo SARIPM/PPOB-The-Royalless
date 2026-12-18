@@ -1630,7 +1630,48 @@
             sections: JSON.parse(JSON.stringify(SERVICE_SECTIONS)),
             history: [],
             notes: [],
-            kolektif: []
+            kolektif: [
+                {
+                    id: 'kol-1',
+                    name: 'Bu Siti (RT 02)',
+                    serviceId: 'pln-tagihan',
+                    serviceName: 'PLN',
+                    customerId: '539711306022',
+                    note: 'Bayar tiap tgl 15',
+                    lastAmount: 0,
+                    lastStatus: 'BELUM CEK'
+                },
+                {
+                    id: 'kol-2',
+                    name: 'Pak Budi (Warung)',
+                    serviceId: 'bpjs',
+                    serviceName: 'BPJS',
+                    customerId: '0001234567890',
+                    note: 'BPJS Keluarga',
+                    lastAmount: 0,
+                    lastStatus: 'BELUM CEK'
+                },
+                {
+                    id: 'kol-3',
+                    name: 'Bu Rina',
+                    serviceId: 'pdam',
+                    serviceName: 'PDAM',
+                    customerId: '1029384756',
+                    note: 'Tagihan air bulanan',
+                    lastAmount: 0,
+                    lastStatus: 'BELUM CEK'
+                },
+                {
+                    id: 'kol-4',
+                    name: 'Mas Andi (Konter)',
+                    serviceId: 'telkom-indihome',
+                    serviceName: 'Telkom / Indihome',
+                    customerId: '122334455667',
+                    note: 'Internet toko',
+                    lastAmount: 0,
+                    lastStatus: 'BELUM CEK'
+                }
+            ]
         };
 
         let activeModalService = null;
