@@ -154,8 +154,11 @@
         }
 
         .mode-pill:hover {
-            background: rgba(12, 74, 110, 0.65);
-            transform: translateY(-1px);
+            background: rgba(12, 74, 110, 0.58);
+        }
+
+        .mode-pill:active {
+            transform: scale(0.95);
         }
 
         .wallet-btn {
@@ -174,7 +177,11 @@
         }
 
         .wallet-btn:hover {
-            transform: scale(1.04);
+            background: var(--mint-100);
+        }
+
+        .wallet-btn:active {
+            transform: scale(0.92);
         }
 
         .wallet-dot {
@@ -486,7 +493,10 @@
         .service-tile:hover {
             background: var(--sky-50);
             border-color: var(--mint-200);
-            transform: translateY(-2px);
+        }
+
+        .service-tile:active {
+            transform: scale(0.96);
         }
 
         .service-icon-wrap {
@@ -518,10 +528,13 @@
         }
 
         .service-tile:hover .service-icon-wrap {
-            transform: scale(1.06);
             background: #ffffff;
             border-color: #0369a1;
             box-shadow: 0 0 0 2.5px #16a34a, 0 6px 14px rgba(2, 132, 199, 0.24);
+        }
+
+        .service-tile:active .service-icon-wrap {
+            transform: scale(0.92);
         }
 
         .service-name {
@@ -615,7 +628,11 @@
             font-size: 0.84rem;
             font-weight: 700;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
         }
 
         .btn-primary {
@@ -645,30 +662,6 @@
 
         .btn-outline:hover {
             border-color: var(--sky-800);
-        }
-
-        .btn-primary:hover {
-            background: var(--emerald-800);
-        }
-
-        .btn-soft {
-            background: var(--emerald-50);
-            color: var(--emerald-800);
-            border-color: var(--emerald-100);
-        }
-
-        .btn-soft:hover {
-            background: var(--emerald-100);
-        }
-
-        .btn-outline {
-            background: #ffffff;
-            color: var(--text-primary);
-            border-color: var(--border-subtle);
-        }
-
-        .btn-outline:hover {
-            border-color: var(--emerald-600);
         }
 
         .btn-danger {
