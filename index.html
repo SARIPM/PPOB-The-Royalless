@@ -1090,6 +1090,63 @@
 
             <div id="quickTrxFeedback" class="feedback-text"></div>
             <div id="quickReceiptBox" class="receipt-box hidden"></div>
+
+            <!-- BAGIAN BARU: KOLEKTIF PASCABAYAR -->
+            <div style="margin-top:26px; padding-top:20px; border-top:1px solid var(--border-subtle);">
+                <div class="page-header">
+                    <div>
+                        <h2 class="page-title" style="font-size:1rem;">Kolektif Pembayaran Pascabayar</h2>
+                        <p class="page-subtitle">Simpan data pelanggan langganan (PLN, BPJS, PDAM, IndiHome, dll.) untuk cek &amp; bayar kolektif.</p>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <button type="button" class="btn btn-soft btn-sm" id="btnCheckAllKolektif">Cek Semua Tagihan</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnPayAllKolektif">Bayar Semua Kolektif</button>
+                    </div>
+                </div>
+
+                <form id="kolektifForm" class="form-grid" style="margin-bottom:14px;">
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="kolektifNameInput">Nama Pelanggan / Grup</label>
+                            <input type="text" id="kolektifNameInput" placeholder="Contoh: Bu Siti (RT 02)" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="kolektifServiceSelect">Layanan Pascabayar</label>
+                            <select id="kolektifServiceSelect"></select>
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="kolektifCustomerInput">ID Pelanggan / Nomor Tagihan</label>
+                            <input type="text" id="kolektifCustomerInput" placeholder="Contoh: 539711306022" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="kolektifNoteInput">Catatan / Keterangan (Opsional)</label>
+                            <input type="text" id="kolektifNoteInput" placeholder="Contoh: Bayar tiap tgl 15" />
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary btn-sm">+ Tambah ke Kolektif</button>
+                    </div>
+                </form>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Pelanggan</th>
+                                <th>Layanan</th>
+                                <th>ID Pelanggan</th>
+                                <th>Tagihan Terakhir</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kolektifTableBody"></tbody>
+                    </table>
+                </div>
+                <div id="kolektifFeedback" class="feedback-text"></div>
+            </div>
         </section>
 
         <!-- TAB 3: RIWAYAT -->
@@ -1572,7 +1629,8 @@
             searchQuery: '',
             sections: JSON.parse(JSON.stringify(SERVICE_SECTIONS)),
             history: [],
-            notes: []
+            notes: [],
+            kolektif: []
         };
 
         let activeModalService = null;
@@ -1640,7 +1698,8 @@
                         ? parsed.sections
                         : JSON.parse(JSON.stringify(SERVICE_SECTIONS)),
                     history: Array.isArray(parsed.history) ? parsed.history : [],
-                    notes: Array.isArray(parsed.notes) ? parsed.notes : []
+                    notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+                    kolektif: Array.isArray(parsed.kolektif) ? parsed.kolektif : []
                 };
             } catch (err) {
                 console.error('Gagal memuat state:', err);
@@ -1740,6 +1799,7 @@
             const denomSelect = document.getElementById('quickDenomSelect');
             const newDenomSelect = document.getElementById('newDenomService');
             const manageFilter = document.getElementById('manageServiceFilter');
+            const kolektifSelect = document.getElementById('kolektifServiceSelect');
 
             const allItems = state.sections.flatMap((s) => s.items);
             const currentVal = serviceSelect.value || allItems[0]?.id;
@@ -1749,10 +1809,11 @@
                 .join('');
             newDenomSelect.innerHTML = serviceSelect.innerHTML;
 
-            if (manageFilter) {
-                const prevFilter = manageFilter.value || 'all';
-                manageFilter.innerHTML = `<option value="all">Semua Layanan</option>` + serviceSelect.innerHTML;
-                manageFilter.value = prevFilter;
+            if (kolektifSelect) {
+                const postpaidItems = allItems.filter((item) => item.kind === 'postpaid');
+                kolektifSelect.innerHTML = postpaidItems
+                    .map((item) => `<option value="${item.id}">${item.name}</option>`)
+                    .join('');
             }
 
             if (currentVal) serviceSelect.value = currentVal;
@@ -1923,6 +1984,114 @@
             });
         }
 
+        function renderKolektifTable() {
+            const tbody = document.getElementById('kolektifTableBody');
+            if (!tbody) return;
+
+            if (!Array.isArray(state.kolektif) || state.kolektif.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada data pelanggan kolektif. Tambahkan melalui form di atas.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = state.kolektif.map((row) => `
+                <tr data-kolektif-id="${row.id}">
+                    <td>
+                        <strong>${row.name}</strong>
+                        ${row.note ? `<div style="font-size:0.74rem; color:var(--text-secondary);">${row.note}</div>` : ''}
+                    </td>
+                    <td>${row.serviceName}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.78rem;">${row.customerId}</td>
+                    <td><strong>${row.lastAmount > 0 ? formatIdr(row.lastAmount) : '-'}</strong></td>
+                    <td><span class="badge ${row.lastStatus === 'LUNAS' ? 'badge-success' : 'badge-warning'}">${row.lastStatus || 'BELUM CEK'}</span></td>
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-soft btn-sm btn-kol-check">Cek</button>
+                        <button type="button" class="btn btn-primary btn-sm btn-kol-pay">Bayar</button>
+                        <button type="button" class="btn btn-danger btn-sm btn-kol-del">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const feedbackEl = document.getElementById('kolektifFeedback');
+
+            tbody.querySelectorAll('.btn-kol-check').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.closest('tr').getAttribute('data-kolektif-id');
+                    await checkSingleKolektif(id, feedbackEl);
+                });
+            });
+
+            tbody.querySelectorAll('.btn-kol-pay').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.closest('tr').getAttribute('data-kolektif-id');
+                    await paySingleKolektif(id, feedbackEl);
+                });
+            });
+
+            tbody.querySelectorAll('.btn-kol-del').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const id = btn.closest('tr').getAttribute('data-kolektif-id');
+                    state.kolektif = state.kolektif.filter((k) => k.id !== id);
+                    saveState();
+                    renderKolektifTable();
+                    feedbackEl.textContent = 'Pelanggan kolektif dihapus.';
+                    feedbackEl.classList.remove('error');
+                });
+            });
+        }
+
+        async function checkSingleKolektif(id, feedbackEl) {
+            const row = state.kolektif.find((k) => k.id === id);
+            if (!row) return;
+            const service = findServiceById(row.serviceId);
+            const denom = service?.denoms?.[0];
+            if (!service) return;
+
+            const tempAmount = { value: row.lastAmount || 0 };
+            await executeInquiry({
+                service,
+                denom,
+                customerId: row.customerId,
+                feedbackEl,
+                amountInputEl: tempAmount
+            });
+
+            const parsed = Number(tempAmount.value) || 0;
+            if (parsed > 0) {
+                row.lastAmount = parsed;
+                row.lastStatus = 'SIAP BAYAR';
+                saveState();
+                renderKolektifTable();
+            }
+        }
+
+        async function paySingleKolektif(id, feedbackEl) {
+            const row = state.kolektif.find((k) => k.id === id);
+            if (!row) return;
+            const service = findServiceById(row.serviceId);
+            const denom = service?.denoms?.[0];
+            if (!service) return;
+
+            if (!row.lastAmount || row.lastAmount <= 0) {
+                await checkSingleKolektif(id, feedbackEl);
+            }
+
+            const amount = Number(row.lastAmount) || 0;
+            if (amount <= 0) return;
+
+            await executeTransaction({
+                service,
+                denom,
+                customerId: row.customerId,
+                amount,
+                feedbackEl,
+                receiptEl: document.getElementById('quickReceiptBox')
+            });
+
+            row.lastStatus = 'LUNAS';
+            saveState();
+            renderKolektifTable();
+        }
+
         function openServiceModal(item) {
             activeModalService = item;
             activeModalDenomIndex = 0;
@@ -1930,15 +2099,13 @@
             document.getElementById('serviceModalTitle').textContent = item.name;
             document.getElementById('modalCustomerId').value = '';
             document.getElementById('modalFeedback').textContent = '';
-            document.getElementById('modalFeedback').classList.remove('error');
             document.getElementById('modalReceipt').classList.add('hidden');
-            document.getElementById('modalReceipt').textContent = '';
 
-            // Tampilkan tombol Cek Tagihan hanya untuk layanan Pascabayar / Tagihan
-            const inquiryBtn = document.getElementById('btnModalInquiry');
-            if (inquiryBtn) {
-                inquiryBtn.classList.toggle('hidden', item.kind !== 'postpaid');
-            }
+            const isPostpaid = item.kind === 'postpaid';
+            document.getElementById('btnModalInquiry').classList.toggle('hidden', !isPostpaid);
+            document.getElementById('modalCustomerLabel').textContent = isPostpaid
+                ? 'ID Pelanggan / Nomor Tagihan'
+                : 'Nomor HP / Nomor Tujuan';
 
             const denomGrid = document.getElementById('modalDenomGrid');
             const denoms = Array.isArray(item.denoms) && item.denoms.length > 0
@@ -2313,6 +2480,73 @@
                     feedbackEl.classList.remove('error');
                 });
             }
+
+            // Event Kolektif Pascabayar
+            const kolektifForm = document.getElementById('kolektifForm');
+            if (kolektifForm) {
+                kolektifForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('kolektifNameInput').value.trim();
+                    const serviceId = document.getElementById('kolektifServiceSelect').value;
+                    const customerId = document.getElementById('kolektifCustomerInput').value.trim();
+                    const note = document.getElementById('kolektifNoteInput').value.trim();
+                    const service = findServiceById(serviceId);
+                    if (!name || !customerId || !service) return;
+
+                    state.kolektif.unshift({
+                        id: 'kol-' + Date.now(),
+                        name,
+                        serviceId,
+                        serviceName: service.name,
+                        customerId,
+                        note,
+                        lastAmount: 0,
+                        lastStatus: 'BELUM CEK'
+                    });
+                    saveState();
+                    renderKolektifTable();
+                    kolektifForm.reset();
+                    const fb = document.getElementById('kolektifFeedback');
+                    fb.textContent = `Pelanggan "${name}" berhasil ditambahkan ke daftar kolektif.`;
+                    fb.classList.remove('error');
+                });
+            }
+
+            const btnCheckAllKolektif = document.getElementById('btnCheckAllKolektif');
+            if (btnCheckAllKolektif) {
+                btnCheckAllKolektif.addEventListener('click', async () => {
+                    const fb = document.getElementById('kolektifFeedback');
+                    if (state.kolektif.length === 0) {
+                        fb.textContent = 'Daftar kolektif masih kosong.';
+                        fb.classList.add('error');
+                        return;
+                    }
+                    for (const row of state.kolektif) {
+                        await checkSingleKolektif(row.id, fb);
+                    }
+                    fb.textContent = `Selesai mengecek ${state.kolektif.length} tagihan kolektif.`;
+                    fb.classList.remove('error');
+                });
+            }
+
+            const btnPayAllKolektif = document.getElementById('btnPayAllKolektif');
+            if (btnPayAllKolektif) {
+                btnPayAllKolektif.addEventListener('click', async () => {
+                    const fb = document.getElementById('kolektifFeedback');
+                    if (state.kolektif.length === 0) {
+                        fb.textContent = 'Daftar kolektif masih kosong.';
+                        fb.classList.add('error');
+                        return;
+                    }
+                    for (const row of state.kolektif) {
+                        if (row.lastStatus !== 'LUNAS') {
+                            await paySingleKolektif(row.id, fb);
+                        }
+                    }
+                    fb.textContent = 'Proses pembayaran kolektif selesai.';
+                    fb.classList.remove('error');
+                });
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -2325,6 +2559,7 @@
             renderManageCatalogTable();
             renderHistoryTable();
             renderNotes();
+            renderKolektifTable();
         });
     </script>
 </body>
