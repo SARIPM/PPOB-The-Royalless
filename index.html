@@ -1804,6 +1804,20 @@
                 });
             });
             tbody.innerHTML = rows.join('');
+
+            tbody.querySelectorAll('[data-del-sku]').forEach((btn) => {
+                btn.onclick = () => {
+                    const [srvId, idxStr] = btn.getAttribute('data-del-sku').split(':');
+                    const list = [...getServiceItems(srvId)];
+                    list.splice(Number(idxStr), 1);
+                    state.customCatalog[srvId] = list;
+                    saveState();
+                    renderManageCatalogTable();
+                    populateQuickSelectors();
+                };
+            });
+        }
+
         // Impor Pricelist Excel IAK (otomatis dipisah ke layanan DANA, GoPay, OVO, ShopeePay, LinkAja, dll.)
         function importPricelistFile() {
             const fileInput = document.getElementById('pricelistFileInput');
