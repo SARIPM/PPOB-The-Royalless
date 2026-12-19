@@ -1579,7 +1579,7 @@
          * DATA LAYANAN PPOB THE ROYALLESS (TERPISAH BERDASARKAN PROVIDER)
          * =====================================================================
          */
-        const STORAGE_KEY = 'royalless_ppob_green_v3';
+        const STORAGE_KEY = 'royalless_ppob_green_v4';
 
         const PHONE_SERVICE_IDS = new Set([
             'pulsa',
@@ -1890,22 +1890,26 @@
             return '';
         }
 
+        /**
+         * Normalisasi nama provider agar konsisten saat impor IAK maupun filter.
+         * Menggunakan word-boundary / token check agar "axis" tidak keliru dengan teks lain.
+         */
         function normalizeProviderName(provider, label, sku) {
             const raw = String(provider || '').trim();
             const joined = `${raw} ${label || ''} ${sku || ''}`.toLowerCase();
 
-            if (joined.includes('by.u') || joined.includes('byu')) return 'by.U';
-            if (joined.includes('farlight')) return 'Farlight 84';
-            if (joined.includes('free fire') || joined.includes('freefire')) return 'Free Fire';
-            if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'Mobile Legends';
-            if (joined.includes('pubg')) return 'PUBG Mobile';
-            if (joined.includes('genshin')) return 'Genshin Impact';
-            if (joined.includes('telkomsel') || joined.includes('simpati') || joined.includes('halo')) return 'Telkomsel';
-            if (joined.includes('indosat') || joined.includes('im3') || joined.includes('mentari') || joined.includes('matrix')) return 'Indosat';
-            if (joined.includes('xl') || joined.includes('xplor')) return 'XL';
-            if (joined.includes('axis')) return 'Axis';
-            if (joined.includes('tri') || joined.includes('3 ')) return 'Tri';
-            if (joined.includes('smartfren')) return 'Smartfren';
+            if (/\bby\.?u\b/.test(joined)) return 'by.U';
+            if (/farlight/.test(joined)) return 'Farlight 84';
+            if (/free\s*fire|freefire|\bff\d/.test(joined)) return 'Free Fire';
+            if (/mobile\s*legend|\bmlbb\b/.test(joined)) return 'Mobile Legends';
+            if (/\bpubg\b/.test(joined)) return 'PUBG Mobile';
+            if (/genshin/.test(joined)) return 'Genshin Impact';
+            if (/telkomsel|simpati|kartu\s*halo|\bhalo\b|\btsel\b/.test(joined)) return 'Telkomsel';
+            if (/indosat|\bim3\b|mentari|matrix|\bisat\b/.test(joined)) return 'Indosat';
+            if (/\baxis\b|haxis|axdata|axcombo|bronet|owsem|kzl|mini\s*kuota\s*axis/.test(joined)) return 'Axis';
+            if (/\bxl\b|xplor|xtra\s*combo|xl\s*data/.test(joined)) return 'XL';
+            if (/\btri\b|\b3\s*indonesia\b|bima\+|happy\s*tri/.test(joined)) return 'Tri';
+            if (/smartfren|\bsf\b|volume\s*smartfren/.test(joined)) return 'Smartfren';
 
             return raw || 'Umum';
         }
@@ -1946,7 +1950,8 @@
 
         function loadState() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                const raw = localStorage.getItem(STORAGE_KEY)
+                    || localStorage.getItem('royalless_ppob_green_v3');
                 if (!raw) return;
                 const parsed = JSON.parse(raw);
                 state = {
@@ -2440,62 +2445,58 @@
             const joined = `${typeText} ${operatorText} ${descText} ${codeText}`.toLowerCase();
 
             // Game & Hiburan (diprioritaskan agar tidak tercampur ke Pulsa/Internet!)
-            if (joined.includes('free fire') || joined.includes('freefire') || joined.includes('diamond ff')) return 'free-fire';
-            if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'mobile-legend';
+            if (/free\s*fire|freefire|diamond\s*ff/.test(joined)) return 'free-fire';
+            if (/mobile\s*legend|\bmlbb\b/.test(joined)) return 'mobile-legend';
             if (
-                joined.includes('farlight') || joined.includes('pubg') || joined.includes('genshin')
-                || joined.includes('valorant') || joined.includes('roblox') || joined.includes('steam')
-                || joined.includes('eggy party') || joined.includes('racing master') || joined.includes('life makeover')
-                || joined.includes('zenless') || joined.includes('growtopia') || joined.includes('voucher game')
-                || joined.includes('uc ') || joined.includes('diamonds') || joined.includes('esim')
+                /farlight|\bpubg\b|genshin|valorant|roblox|steam|eggy\s*party|racing\s*master|life\s*makeover|zenless|growtopia|voucher\s*game|\buc\s|diamonds|\besim\b/.test(joined)
             ) {
                 return 'game-lainnya';
             }
 
             // Tagihan Pascabayar
-            if (joined.includes('bpjs')) return 'bpjs';
-            if (joined.includes('pdam')) return 'pdam';
-            if (joined.includes('pgn') || joined.includes('gas negara')) return 'gas-negara';
-            if (joined.includes('pertagas')) return 'pertagas';
-            if (joined.includes('indihome') || joined.includes('telkom')) return 'telkom-indihome';
-            if (joined.includes('multifinance') || joined.includes('finance') || joined.includes('cicilan')) return 'cicilan-finance';
-            if (joined.includes('pascabayar') || joined.includes('postpaid')) {
-                if (joined.includes('pln')) return 'pln-tagihan';
-                if (joined.includes('hp') || joined.includes('seluler') || joined.includes('halo') || joined.includes('xplor')) return 'tagihan-seluler';
-                if (joined.includes('tv')) return 'tv-berbayar';
+            if (/bpjs/.test(joined)) return 'bpjs';
+            if (/pdam/.test(joined)) return 'pdam';
+            if (/\bpgn\b|gas\s*negara/.test(joined)) return 'gas-negara';
+            if (/pertagas/.test(joined)) return 'pertagas';
+            if (/indihome|telkom/.test(joined)) return 'telkom-indihome';
+            if (/multifinance|finance|cicilan/.test(joined)) return 'cicilan-finance';
+            if (/pascabayar|postpaid/.test(joined)) {
+                if (/pln/.test(joined)) return 'pln-tagihan';
+                if (/\bhp\b|seluler|halo|xplor/.test(joined)) return 'tagihan-seluler';
+                if (/\btv\b/.test(joined)) return 'tv-berbayar';
                 return 'internet-bulanan';
             }
 
             // Dompet Digital & E-Money
-            if (joined.includes('dana')) return 'dana';
-            if (joined.includes('ovo')) return 'ovo';
-            if (joined.includes('linkaja')) return 'linkaja';
-            if (joined.includes('shopeepay') || joined.includes('shopee pay')) return 'shopeepay';
-            if (joined.includes('shopee driver')) return 'shopee-driver';
-            if (joined.includes('maxim driver')) return 'maxim-driver';
-            if (joined.includes('maxim')) return 'maxim-customer';
-            if (joined.includes('grab driver')) return 'grab-driver';
-            if (joined.includes('grab')) return 'grab-penumpang';
-            if (joined.includes('gojek driver') || joined.includes('gopay driver')) return 'gojek-driver';
-            if (joined.includes('gopay') || joined.includes('gojek')) return 'gojek-penumpang';
-            if (joined.includes('doku')) return 'doku';
-            if (joined.includes('sakuku')) return 'sakuku';
-            if (joined.includes('isaku') || joined.includes('i-saku') || joined.includes('i.saku')) return 'isaku';
-            if (joined.includes('tapcash')) return 'bni-tapcash';
-            if (joined.includes('brizzi')) return 'bri-brizzi';
-            if (joined.includes('emoney') || joined.includes('e-money') || joined.includes('mandiri')) return 'mandiri-emoney';
-            if (joined.includes('mtix') || joined.includes('m-tix')) return 'saldo-mtix-xxi';
+            if (/\bdana\b/.test(joined)) return 'dana';
+            if (/\bovo\b/.test(joined)) return 'ovo';
+            if (/linkaja/.test(joined)) return 'linkaja';
+            if (/shopeepay|shopee\s*pay/.test(joined)) return 'shopeepay';
+            if (/shopee\s*driver/.test(joined)) return 'shopee-driver';
+            if (/maxim\s*driver/.test(joined)) return 'maxim-driver';
+            if (/maxim/.test(joined)) return 'maxim-customer';
+            if (/grab\s*driver/.test(joined)) return 'grab-driver';
+            if (/grab/.test(joined)) return 'grab-penumpang';
+            if (/gojek\s*driver|gopay\s*driver/.test(joined)) return 'gojek-driver';
+            if (/gopay|gojek/.test(joined)) return 'gojek-penumpang';
+            if (/doku/.test(joined)) return 'doku';
+            if (/sakuku/.test(joined)) return 'sakuku';
+            if (/isaku|i-saku|i\.saku/.test(joined)) return 'isaku';
+            if (/tapcash/.test(joined)) return 'bni-tapcash';
+            if (/brizzi/.test(joined)) return 'bri-brizzi';
+            if (/emoney|e-money|mandiri/.test(joined)) return 'mandiri-emoney';
+            if (/mtix|m-tix/.test(joined)) return 'saldo-mtix-xxi';
 
             // PLN & Wifi
-            if (joined.includes('pln') || joined.includes('token listrik')) return 'token-pln';
-            if (joined.includes('wifi.id') || joined.includes('wifi id')) return 'wifi-id';
+            if (/\bpln\b|token\s*listrik/.test(joined)) return 'token-pln';
+            if (/wifi\.id|wifi\s*id/.test(joined)) return 'wifi-id';
 
             // Seluler Prabayar
-            if (joined.includes('masa aktif')) return 'masa-aktif';
-            if (joined.includes('telp') || joined.includes('nelpon') || joined.includes('telepon') || joined.includes('voice')) return 'paket-telp';
-            if (joined.includes('sms')) return 'paket-sms';
-            if (joined.includes('voucher')) return 'voucher-internet';
-            if (joined.includes('data') || joined.includes('internet') || joined.includes('kuota') || joined.includes('gb') || joined.includes('mb')) return 'paket-internet';
+            if (/masa\s*aktif/.test(joined)) return 'masa-aktif';
+            if (/telp|nelpon|telepon|voice/.test(joined)) return 'paket-telp';
+            if (/\bsms\b/.test(joined)) return 'paket-sms';
+            if (/voucher/.test(joined)) return 'voucher-internet';
+            if (/data|internet|kuota|bronet|owsem|kzl|\b\d+\s*(gb|mb)\b/i.test(joined)) return 'paket-internet';
 
             return 'pulsa';
         }
@@ -2509,7 +2510,9 @@
         function findHeaderRowIndex(rows) {
             for (let i = 0; i < Math.min(rows.length, 15); i++) {
                 const rowText = (rows[i] || []).map((c) => String(c || '').toLowerCase().trim());
-                const hasCode = rowText.some((c) => c === 'code' || c === 'product code' || c === 'kode' || c === 'kode produk' || c === 'sku');
+                const hasCode = rowText.some((c) =>
+                    c === 'code' || c === 'product code' || c === 'kode' || c === 'kode produk' || c === 'sku' || c.includes('code') || c.includes('sku')
+                );
                 const hasPrice = rowText.some((c) => c.includes('price') || c.includes('harga'));
                 if (hasCode && hasPrice) return i;
             }
@@ -2540,7 +2543,10 @@
                 if (headerIdx === -1) return;
 
                 const headers = rows[headerIdx].map((h) => String(h || '').toLowerCase().trim());
-                const colCode = headers.findIndex((h) => ['code', 'product code', 'kode', 'kode produk', 'sku'].includes(h));
+                const colCode = headers.findIndex((h) => ['code', 'product code', 'kode', 'kode produk', 'sku'].includes(h))
+                    !== -1
+                    ? headers.findIndex((h) => ['code', 'product code', 'kode', 'kode produk', 'sku'].includes(h))
+                    : headers.findIndex((h) => h.includes('code') || h.includes('sku'));
                 const colDesc = headers.findIndex((h) => ['description', 'product description', 'nama produk', 'deskripsi', 'keterangan', 'product'].includes(h));
                 const colOperator = headers.findIndex((h) => ['operator', 'provider', 'brand', 'kategori', 'category'].includes(h));
                 const colType = headers.findIndex((h) => ['type', 'jenis', 'tipe'].includes(h));
@@ -2844,6 +2850,7 @@
 
             const q = (activeModalDenomSearch || '').trim().toLowerCase();
 
+            // Tampilkan SEMUA denom milik provider yang terdeteksi (tidak membatasi/mengurangi jumlah denom)
             const filtered = allDenoms.filter((d) => {
                 if (activeModalProvider !== 'all' && d.provider !== activeModalProvider) return false;
                 if (activeModalProvider === 'all' && detected && !activeModalShowAllProviders) {
