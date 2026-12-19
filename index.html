@@ -903,6 +903,33 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .denom-footer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .btn-denom-print {
+            padding: 4px 8px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            border-radius: 7px;
+            border: 1px solid var(--mint-200);
+            background: var(--mint-50);
+            color: var(--mint-700);
+            cursor: pointer;
+            transition: all 0.14s ease;
+            flex-shrink: 0;
+        }
+
+        .btn-denom-print:hover {
+            background: var(--mint-600);
+            border-color: var(--mint-600);
+            color: #ffffff;
+        }
+
         .checkout-summary-box {
             display: flex;
             align-items: center;
@@ -1274,6 +1301,7 @@
                 <div style="display:flex; flex-wrap:wrap; gap:8px;">
                     <button type="submit" class="btn btn-primary">Bayar</button>
                     <button type="button" class="btn btn-soft" id="btnQuickInquiry">Cek Tagihan (Inquiry)</button>
+                    <button type="button" class="btn btn-outline" id="btnQuickPrintProductReceipt">Cetak Struk Produk</button>
                 </div>
             </form>
 
@@ -2701,6 +2729,7 @@
                     <td><input type="number" class="edit-price" min="0" value="${row.price}" style="min-width:100px; padding:6px 8px; font-size:0.8rem;" /></td>
                     <td style="white-space:nowrap;">
                         <button type="button" class="btn btn-soft btn-sm btn-save-denom">Simpan</button>
+                        <button type="button" class="btn btn-outline btn-sm btn-print-denom">Cetak Struk</button>
                         <button type="button" class="btn btn-danger btn-sm btn-del-denom">Hapus</button>
                     </td>
                 </tr>
@@ -2753,6 +2782,27 @@
                     renderManageCatalogTable();
                     feedbackEl.textContent = `Item "${removed.label}" dihapus dari ${target.name}.`;
                     feedbackEl.classList.remove('error');
+                });
+            });
+
+            tbody.querySelectorAll('.btn-print-denom').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const tr = btn.closest('tr');
+                    const serviceId = tr.getAttribute('data-service-id');
+                    const denomIndex = Number(tr.getAttribute('data-denom-index'));
+                    const target = findServiceById(serviceId);
+                    const denom = target?.denoms?.[denomIndex];
+                    if (!target || !denom) return;
+
+                    const customerId = document.getElementById('quickCustomerInput')?.value.trim() || 'PELANGGAN';
+                    const record = buildProductReceiptRecord({
+                        service: target,
+                        denom,
+                        customerId,
+                        amount: Number(tr.querySelector('.edit-price')?.value ?? denom.price) || 0,
+                        status: 'BUKTI PRODUK'
+                    });
+                    printReceiptDocument(record, state.printPaper);
                 });
             });
         }
@@ -3206,20 +3256,23 @@
             denomGrid.innerHTML = filtered.map((d) => {
                 const isSelected = activeModalSelectedDenom && activeModalSelectedDenom._uid === d._uid;
                 return `
-                    <button type="button" class="denom-option ${isSelected ? 'selected' : ''}" data-uid="${escapeHtmlText(d._uid)}">
+                    <div role="button" tabindex="0" class="denom-option ${isSelected ? 'selected' : ''}" data-uid="${escapeHtmlText(d._uid)}">
                         <div class="denom-top-line">
                             <span>${escapeHtmlText(d.provider)}</span>
                             <span style="font-family:var(--font-mono); color:var(--text-muted);">${escapeHtmlText(d.sku)}</span>
                         </div>
                         <div class="denom-name">${escapeHtmlText(d.label)}</div>
-                        <div class="denom-price">${formatIdr(d.price)}</div>
-                    </button>
+                        <div class="denom-footer-row">
+                            <span class="denom-price">${formatIdr(d.price)}</span>
+                            <button type="button" class="btn-denom-print" data-print-uid="${escapeHtmlText(d._uid)}" title="Cetak struk produk ini">Cetak Struk</button>
+                        </div>
+                    </div>
                 `;
             }).join('');
 
-            denomGrid.querySelectorAll('.denom-option').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const uid = btn.getAttribute('data-uid');
+            denomGrid.querySelectorAll('.denom-option').forEach((card) => {
+                const selectCard = () => {
+                    const uid = card.getAttribute('data-uid');
                     const picked = filtered.find((d) => d._uid === uid);
                     if (!picked) return;
                     activeModalSelectedDenom = picked;
@@ -3227,8 +3280,65 @@
                     denomGrid.querySelectorAll('.denom-option').forEach((el) => {
                         el.classList.toggle('selected', el.getAttribute('data-uid') === uid);
                     });
+                };
+
+                card.addEventListener('click', selectCard);
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectCard();
+                    }
                 });
             });
+
+            denomGrid.querySelectorAll('.btn-denom-print').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const uid = btn.getAttribute('data-print-uid');
+                    const picked = filtered.find((d) => d._uid === uid);
+                    if (!picked || !activeModalService) return;
+
+                    activeModalSelectedDenom = picked;
+                    updateModalCheckoutSummary();
+                    denomGrid.querySelectorAll('.denom-option').forEach((el) => {
+                        el.classList.toggle('selected', el.getAttribute('data-uid') === uid);
+                    });
+
+                    const customerId = document.getElementById('modalCustomerId')?.value.trim() || 'PELANGGAN';
+                    const record = buildProductReceiptRecord({
+                        service: activeModalService,
+                        denom: picked,
+                        customerId,
+                        amount: picked.price || 0,
+                        status: 'BUKTI PRODUK'
+                    });
+
+                    const feedbackEl = document.getElementById('modalFeedback');
+                    const receiptEl = document.getElementById('modalReceipt');
+                    const actionsEl = document.getElementById('modalReceiptActions');
+                    feedbackEl.textContent = `Struk produk [${picked.provider}] ${picked.label} siap dicetak.`;
+                    feedbackEl.classList.remove('error');
+                    receiptEl.textContent = buildReceiptText(record);
+                    receiptEl.classList.remove('hidden');
+                    renderReceiptActionsBar(actionsEl, record, feedbackEl);
+                    printReceiptDocument(record, state.printPaper);
+                });
+            });
+        }
+
+        function buildProductReceiptRecord({ service, denom, customerId, amount, status = 'BUKTI PRODUK' }) {
+            const provName = normalizeProviderName(denom?.provider, denom?.label, denom?.sku);
+            const skuText = denom?.sku ? ` (${denom.sku})` : '';
+            return {
+                refId: `PRD-${Date.now()}`,
+                time: new Date().toLocaleString('id-ID'),
+                serviceName: service?.name || 'Layanan',
+                productLabel: `[${provName}] ${denom?.label || service?.name || 'Produk'}${skuText}`,
+                customerId: customerId || 'PELANGGAN',
+                amount: Number(amount) || 0,
+                status,
+                sn: denom?.sku || '-'
+            };
         }
 
         function openServiceModal(item) {
@@ -3792,6 +3902,32 @@
                     feedbackEl: document.getElementById('quickTrxFeedback'),
                     amountInputEl: document.getElementById('quickAmountInput')
                 });
+            });
+
+            document.getElementById('btnQuickPrintProductReceipt').addEventListener('click', () => {
+                const service = findServiceById(document.getElementById('quickServiceSelect').value);
+                const denomIdx = Number(document.getElementById('quickDenomSelect').value) || 0;
+                const denom = service?.denoms?.[denomIdx];
+                const customerId = document.getElementById('quickCustomerInput').value.trim() || 'PELANGGAN';
+                const amount = Number(document.getElementById('quickAmountInput').value) || denom?.price || 0;
+                if (!service) return;
+
+                const record = buildProductReceiptRecord({
+                    service,
+                    denom,
+                    customerId,
+                    amount,
+                    status: 'BUKTI PRODUK'
+                });
+                const feedbackEl = document.getElementById('quickTrxFeedback');
+                const receiptEl = document.getElementById('quickReceiptBox');
+                const actionsEl = document.getElementById('quickReceiptActions');
+                feedbackEl.textContent = `Struk produk ${record.productLabel} dibuka untuk dicetak.`;
+                feedbackEl.classList.remove('error');
+                receiptEl.textContent = buildReceiptText(record);
+                receiptEl.classList.remove('hidden');
+                renderReceiptActionsBar(actionsEl, record, feedbackEl);
+                printReceiptDocument(record, state.printPaper);
             });
 
             // Riwayat
