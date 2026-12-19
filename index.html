@@ -229,12 +229,33 @@
             font-weight: 800;
         }
 
+        .wallet-label-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
         .wallet-label {
             font-size: 0.72rem;
             font-weight: 600;
             color: var(--text-secondary);
             text-transform: uppercase;
             letter-spacing: 0.04em;
+        }
+
+        .wallet-source-badge {
+            font-size: 0.66rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: var(--radius-full);
+            background: var(--sky-100);
+            color: var(--sky-900);
+        }
+
+        .wallet-source-badge.live {
+            background: var(--mint-100);
+            color: var(--mint-700);
         }
 
         .wallet-amount {
@@ -244,8 +265,14 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .wallet-sync-status {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
         .wallet-actions {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 8px;
         }
@@ -1046,11 +1073,16 @@
                 <div class="wallet-balance-group">
                     <div class="wallet-icon-box">Rp</div>
                     <div>
-                        <div class="wallet-label">Saldo Kasir The Royalless</div>
+                        <div class="wallet-label-row">
+                            <span class="wallet-label" id="saldoLabelText">Saldo Kasir The Royalless</span>
+                            <span class="wallet-source-badge" id="saldoSourceBadge">LOKAL</span>
+                        </div>
                         <div class="wallet-amount" id="saldoDisplay">Rp0</div>
+                        <div class="wallet-sync-status" id="saldoSyncStatus">Mode Simulasi Lokal</div>
                     </div>
                 </div>
                 <div class="wallet-actions">
+                    <button type="button" class="btn btn-outline btn-sm" id="btnSyncIakBalance" title="Ambil & Sinkronkan Saldo IAK">Sync IAK</button>
                     <button type="button" class="btn btn-soft btn-sm" id="btnOpenTopupModal">+ Isi Saldo</button>
                     <button type="button" class="btn btn-primary btn-sm" data-nav="transaksi">Cek / Bayar</button>
                 </div>
@@ -1263,7 +1295,7 @@
             <div class="page-header">
                 <div>
                     <h2 class="page-title">Pengaturan &amp; Katalog Produk</h2>
-                    <p class="page-subtitle">Atur nama outlet, jenis kertas printer struk, impor pricelist Excel IAK (otomatis pisah per provider), dan kelola kode SKU produk.</p>
+                    <p class="page-subtitle">Atur nama outlet, sinkronisasi saldo IAK, jenis kertas printer struk, impor pricelist Excel IAK, dan kelola kode SKU produk.</p>
                 </div>
             </div>
 
@@ -1292,10 +1324,23 @@
                         </select>
                     </div>
                 </div>
-                <div>
-                    <button type="submit" class="btn btn-primary btn-sm">Simpan Pengaturan</button>
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="useIakBalanceSelect">Sumber Saldo Utama Aplikasi (Saat LIVE API)</label>
+                        <select id="useIakBalanceSelect">
+                            <option value="true">Saldo IAK (Otomatis Tampil di Header)</option>
+                            <option value="false">Saldo Kasir Lokal Saja</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <div style="display:flex; gap:8px; margin-top:auto;">
+                            <button type="submit" class="btn btn-primary btn-sm">Simpan Pengaturan</button>
+                            <button type="button" class="btn btn-soft btn-sm" id="btnSettingsSyncIak">Cek &amp; Sync Saldo IAK</button>
+                        </div>
+                    </div>
                 </div>
             </form>
+            <div id="settingsSyncFeedback" class="feedback-text" style="margin-bottom:16px;"></div>
 
             <!-- KOTAK IMPOR PRICELIST EXCEL / CSV IAK -->
             <div class="import-box">
@@ -1522,7 +1567,17 @@
                     <label for="modeBackendUrlInput">URL Server Backend</label>
                     <input type="url" id="modeBackendUrlInput" placeholder="https://royalless-iak-backend-production.up.railway.app" />
                 </div>
-                <button type="submit" class="btn btn-primary">Simpan Mode</button>
+                <div class="form-group">
+                    <label for="modeUseIakBalanceInput">Saldo Utama Aplikasi</label>
+                    <select id="modeUseIakBalanceInput">
+                        <option value="true">Tampilkan Saldo IAK (Saat LIVE API)</option>
+                        <option value="false">Gunakan Saldo Kasir Lokal</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Simpan Mode</button>
+                    <button type="button" class="btn btn-soft" id="btnModalSyncIak">Sync Saldo IAK</button>
+                </div>
             </form>
 
             <div id="utilityFeedback" class="feedback-text"></div>
@@ -1579,7 +1634,7 @@
          * DATA LAYANAN PPOB THE ROYALLESS (TERPISAH BERDASARKAN PROVIDER)
          * =====================================================================
          */
-        const STORAGE_KEY = 'royalless_ppob_green_v4';
+        const STORAGE_KEY = 'royalless_ppob_green_v5';
 
         const PHONE_SERVICE_IDS = new Set([
             'pulsa',
@@ -1817,6 +1872,10 @@
             storeAddress: 'Layanan Digital & Pembayaran Tagihan',
             printPaper: 'inkjet-a4-4',
             saldo: 0,
+            iakBalance: null,
+            iakBalanceUpdatedAt: '',
+            iakBalanceError: '',
+            useIakBalance: true,
             mode: 'simulation',
             backendUrl: '',
             selectedSectionId: 'all',
@@ -1838,6 +1897,7 @@
         let activeModalShowAllProviders = false;
         let activeModalSelectedDenom = null;
         let activeModalDenomSearch = '';
+        let isSyncingIakBalance = false;
 
         function formatIdr(value) {
             return new Intl.NumberFormat('id-ID', {
@@ -1853,6 +1913,89 @@
             if (hour < 15) return 'Selamat siang!';
             if (hour < 18) return 'Selamat sore!';
             return 'Selamat malam!';
+        }
+
+        /**
+         * Menentukan saldo aktif yang ditampilkan & dipakai untuk validasi transaksi.
+         * Saat mode LIVE API aktif dan useIakBalance true serta iakBalance tersedia,
+         * saldo IAK tampil sebagai saldo utama aplikasi.
+         */
+        function isUsingIakBalance() {
+            return state.mode === 'live' && Boolean(state.useIakBalance) && typeof state.iakBalance === 'number' && !Number.isNaN(state.iakBalance);
+        }
+
+        function getActiveBalance() {
+            return isUsingIakBalance() ? Number(state.iakBalance) : (Number(state.saldo) || 0);
+        }
+
+        /**
+         * Mengekstrak angka saldo dari berbagai format respons backend IAK.
+         */
+        function extractIakBalanceFromPayload(payload) {
+            if (!payload || typeof payload !== 'object') return null;
+
+            const candidates = [
+                payload.balance,
+                payload.saldo,
+                payload.data?.balance,
+                payload.data?.saldo,
+                payload.data?.data?.balance,
+                payload.iakResponse?.data?.balance,
+                payload.iakResponse?.balance
+            ];
+
+            for (const val of candidates) {
+                if (typeof val === 'number' && !Number.isNaN(val)) return val;
+                if (typeof val === 'string' && val.trim() !== '') {
+                    const cleaned = Number(val.replace(/[^\d.-]/g, ''));
+                    if (!Number.isNaN(cleaned)) return cleaned;
+                }
+            }
+            return null;
+        }
+
+        async function fetchAndSyncIakBalance({ silent = false } = {}) {
+            const baseUrl = (state.backendUrl || '').trim().replace(/\/+$/, '');
+            if (!baseUrl) {
+                state.iakBalanceError = 'URL backend belum diisi';
+                updateHeader();
+                return { ok: false, message: 'URL Server Backend belum diisi.' };
+            }
+
+            if (isSyncingIakBalance) return { ok: false, message: 'Sinkronisasi saldo IAK sedang berjalan...' };
+            isSyncingIakBalance = true;
+            if (!silent) {
+                document.getElementById('saldoSyncStatus').textContent = 'Menyinkronkan saldo IAK...';
+            }
+
+            try {
+                const res = await fetch(`${baseUrl}/api/iak/balance`, { method: 'GET' });
+                const data = await res.json();
+                const balance = extractIakBalanceFromPayload(data);
+
+                if (res.ok && typeof balance === 'number') {
+                    state.iakBalance = balance;
+                    state.iakBalanceUpdatedAt = new Date().toLocaleTimeString('id-ID');
+                    state.iakBalanceError = '';
+                    saveState();
+                    updateHeader();
+                    return { ok: true, balance, message: `Saldo IAK tersinkron: ${formatIdr(balance)}` };
+                }
+
+                const errMsg = data?.message || data?.iakResponse?.data?.message || `Gagal membaca saldo IAK (HTTP ${res.status})`;
+                state.iakBalanceError = errMsg;
+                saveState();
+                updateHeader();
+                return { ok: false, message: errMsg };
+            } catch (err) {
+                const errMsg = `Gagal terhubung ke backend IAK: ${err.message}`;
+                state.iakBalanceError = errMsg;
+                saveState();
+                updateHeader();
+                return { ok: false, message: errMsg };
+            } finally {
+                isSyncingIakBalance = false;
+            }
         }
 
         /**
@@ -1892,7 +2035,6 @@
 
         /**
          * Normalisasi nama provider agar konsisten saat impor IAK maupun filter.
-         * Menggunakan word-boundary / token check agar "axis" tidak keliru dengan teks lain.
          */
         function normalizeProviderName(provider, label, sku) {
             const raw = String(provider || '').trim();
@@ -1951,12 +2093,14 @@
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY)
+                    || localStorage.getItem('royalless_ppob_green_v4')
                     || localStorage.getItem('royalless_ppob_green_v3');
                 if (!raw) return;
                 const parsed = JSON.parse(raw);
                 state = {
                     ...state,
                     ...parsed,
+                    useIakBalance: parsed.useIakBalance !== undefined ? Boolean(parsed.useIakBalance) : true,
                     sections: Array.isArray(parsed.sections) && parsed.sections.length > 0
                         ? parsed.sections
                         : JSON.parse(JSON.stringify(SERVICE_SECTIONS)),
@@ -1972,14 +2116,44 @@
         function updateHeader() {
             document.getElementById('greetingTimeText').textContent = getGreetingText();
             document.getElementById('merchantNameText').textContent = state.merchantName || 'The Royalless';
-            document.getElementById('saldoDisplay').textContent = formatIdr(state.saldo);
             document.getElementById('modeIndicatorText').textContent = state.mode === 'live' ? 'LIVE API' : 'Simulasi';
             document.getElementById('merchantNameInput').value = state.merchantName || '';
             document.getElementById('backendUrlSetting').value = state.backendUrl || '';
+
             const addrInput = document.getElementById('storeAddressInput');
             if (addrInput) addrInput.value = state.storeAddress || '';
             const paperSelect = document.getElementById('printPaperSelect');
             if (paperSelect) paperSelect.value = state.printPaper || 'inkjet-a4-4';
+            const useIakSelect = document.getElementById('useIakBalanceSelect');
+            if (useIakSelect) useIakSelect.value = String(Boolean(state.useIakBalance));
+
+            const usingIak = isUsingIakBalance();
+            const labelEl = document.getElementById('saldoLabelText');
+            const badgeEl = document.getElementById('saldoSourceBadge');
+            const statusEl = document.getElementById('saldoSyncStatus');
+            const displayEl = document.getElementById('saldoDisplay');
+
+            if (usingIak) {
+                labelEl.textContent = 'Saldo IAK (Saldo Aplikasi)';
+                badgeEl.textContent = 'IAK LIVE';
+                badgeEl.classList.add('live');
+                displayEl.textContent = formatIdr(state.iakBalance);
+                statusEl.textContent = state.iakBalanceUpdatedAt
+                    ? `Sinkron IAK pukul ${state.iakBalanceUpdatedAt}`
+                    : 'Terhubung ke Saldo IAK';
+            } else {
+                labelEl.textContent = 'Saldo Kasir The Royalless';
+                badgeEl.textContent = 'LOKAL';
+                badgeEl.classList.remove('live');
+                displayEl.textContent = formatIdr(state.saldo);
+                if (state.mode === 'live') {
+                    statusEl.textContent = state.iakBalanceError
+                        ? `Fallback Lokal (${state.iakBalanceError})`
+                        : 'Mode LIVE API — klik Sync IAK untuk memuat saldo IAK';
+                } else {
+                    statusEl.textContent = 'Mode Simulasi Lokal';
+                }
+            }
         }
 
         function escapeHtmlText(str) {
@@ -2444,7 +2618,6 @@
         function mapIakRowToServiceId(typeText, operatorText, descText, codeText) {
             const joined = `${typeText} ${operatorText} ${descText} ${codeText}`.toLowerCase();
 
-            // Game & Hiburan (diprioritaskan agar tidak tercampur ke Pulsa/Internet!)
             if (/free\s*fire|freefire|diamond\s*ff/.test(joined)) return 'free-fire';
             if (/mobile\s*legend|\bmlbb\b/.test(joined)) return 'mobile-legend';
             if (
@@ -2453,7 +2626,6 @@
                 return 'game-lainnya';
             }
 
-            // Tagihan Pascabayar
             if (/bpjs/.test(joined)) return 'bpjs';
             if (/pdam/.test(joined)) return 'pdam';
             if (/\bpgn\b|gas\s*negara/.test(joined)) return 'gas-negara';
@@ -2467,7 +2639,6 @@
                 return 'internet-bulanan';
             }
 
-            // Dompet Digital & E-Money
             if (/\bdana\b/.test(joined)) return 'dana';
             if (/\bovo\b/.test(joined)) return 'ovo';
             if (/linkaja/.test(joined)) return 'linkaja';
@@ -2487,11 +2658,9 @@
             if (/emoney|e-money|mandiri/.test(joined)) return 'mandiri-emoney';
             if (/mtix|m-tix/.test(joined)) return 'saldo-mtix-xxi';
 
-            // PLN & Wifi
             if (/\bpln\b|token\s*listrik/.test(joined)) return 'token-pln';
             if (/wifi\.id|wifi\s*id/.test(joined)) return 'wifi-id';
 
-            // Seluler Prabayar
             if (/masa\s*aktif/.test(joined)) return 'masa-aktif';
             if (/telp|nelpon|telepon|voice/.test(joined)) return 'paket-telp';
             if (/\bsms\b/.test(joined)) return 'paket-sms';
@@ -2850,7 +3019,6 @@
 
             const q = (activeModalDenomSearch || '').trim().toLowerCase();
 
-            // Tampilkan SEMUA denom milik provider yang terdeteksi (tidak membatasi/mengurangi jumlah denom)
             const filtered = allDenoms.filter((d) => {
                 if (activeModalProvider !== 'all' && d.provider !== activeModalProvider) return false;
                 if (activeModalProvider === 'all' && detected && !activeModalShowAllProviders) {
@@ -2996,8 +3164,11 @@
             }
 
             const total = Number(amount) || 0;
-            if (state.saldo < total) {
-                feedbackEl.textContent = 'Saldo kasir tidak mencukupi. Silakan isi saldo terlebih dahulu.';
+            const currentBalance = getActiveBalance();
+            if (currentBalance < total) {
+                feedbackEl.textContent = isUsingIakBalance()
+                    ? 'Saldo IAK tidak mencukupi. Silakan top up saldo IAK terlebih dahulu.'
+                    : 'Saldo kasir tidak mencukupi. Silakan isi saldo terlebih dahulu.';
                 feedbackEl.classList.add('error');
                 return;
             }
@@ -3039,7 +3210,12 @@
                 }
             }
 
-            state.saldo -= total;
+            if (isUsingIakBalance()) {
+                state.iakBalance = Math.max(0, Number(state.iakBalance) - total);
+            } else {
+                state.saldo = Math.max(0, Number(state.saldo) - total);
+            }
+
             const timeStr = new Date().toLocaleString('id-ID');
             const provText = denom?.provider ? `[${denom.provider}] ` : '';
             const record = {
@@ -3057,6 +3233,12 @@
             saveState();
             updateHeader();
             renderHistoryTable();
+
+            if (state.mode === 'live' && state.useIakBalance) {
+                setTimeout(() => {
+                    fetchAndSyncIakBalance({ silent: true });
+                }, 1500);
+            }
 
             feedbackEl.textContent = `Transaksi ${status}! Ref: ${refId}`;
             feedbackEl.classList.remove('error');
@@ -3079,6 +3261,17 @@
                 state.searchQuery = e.target.value;
                 saveState();
                 renderServiceSections();
+            });
+
+            // Tombol Sync Saldo IAK di Header
+            document.getElementById('btnSyncIakBalance').addEventListener('click', async () => {
+                const statusEl = document.getElementById('saldoSyncStatus');
+                if (state.mode !== 'live') {
+                    statusEl.textContent = 'Ubah mode ke LIVE API terlebih dahulu untuk sync saldo IAK.';
+                    return;
+                }
+                const result = await fetchAndSyncIakBalance();
+                statusEl.textContent = result.message;
             });
 
             // Auto-deteksi provider saat no HP diketik di Modal Layanan
@@ -3166,6 +3359,7 @@
                 document.getElementById('qrisDepositPanel').classList.add('hidden');
                 document.getElementById('modeSelectInput').value = state.mode;
                 document.getElementById('modeBackendUrlInput').value = state.backendUrl || '';
+                document.getElementById('modeUseIakBalanceInput').value = String(Boolean(state.useIakBalance));
                 utilFeedback.textContent = '';
                 utilModal.classList.add('open');
             }
@@ -3177,14 +3371,31 @@
                 utilModal.classList.remove('open');
             });
 
-            modeForm.addEventListener('submit', (e) => {
+            modeForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 state.mode = document.getElementById('modeSelectInput').value;
                 state.backendUrl = document.getElementById('modeBackendUrlInput').value.trim().replace(/\/+$/, '');
+                state.useIakBalance = document.getElementById('modeUseIakBalanceInput').value === 'true';
                 saveState();
                 updateHeader();
-                utilFeedback.textContent = `Mode transaksi diubah ke ${state.mode === 'live' ? 'LIVE API' : 'Simulasi'}.`;
-                utilFeedback.classList.remove('error');
+
+                if (state.mode === 'live' && state.useIakBalance && state.backendUrl) {
+                    const syncResult = await fetchAndSyncIakBalance();
+                    utilFeedback.textContent = `Mode LIVE API aktif. ${syncResult.message}`;
+                    utilFeedback.classList.toggle('error', !syncResult.ok);
+                } else {
+                    utilFeedback.textContent = `Mode transaksi diubah ke ${state.mode === 'live' ? 'LIVE API' : 'Simulasi'}.`;
+                    utilFeedback.classList.remove('error');
+                }
+            });
+
+            document.getElementById('btnModalSyncIak').addEventListener('click', async () => {
+                state.backendUrl = document.getElementById('modeBackendUrlInput').value.trim().replace(/\/+$/, '');
+                state.useIakBalance = document.getElementById('modeUseIakBalanceInput').value === 'true';
+                saveState();
+                const syncResult = await fetchAndSyncIakBalance();
+                utilFeedback.textContent = syncResult.message;
+                utilFeedback.classList.toggle('error', !syncResult.ok);
             });
 
             document.querySelectorAll('.btn-quick-nominal').forEach((btn) => {
@@ -3273,7 +3484,7 @@
                 saveState();
                 updateHeader();
                 renderHistoryTable();
-                utilFeedback.textContent = `Saldo bertambah ${formatIdr(nominal)}.`;
+                utilFeedback.textContent = `Saldo lokal bertambah ${formatIdr(nominal)}.`;
                 utilFeedback.classList.remove('error');
                 topupForm.reset();
             });
@@ -3297,7 +3508,7 @@
                 renderHistoryTable();
                 document.getElementById('qrisDepositPanel').classList.add('hidden');
                 topupForm.reset();
-                utilFeedback.textContent = `Deposit QRIS ${formatIdr(nominal)} berhasil masuk ke saldo!`;
+                utilFeedback.textContent = `Deposit QRIS ${formatIdr(nominal)} berhasil masuk ke saldo lokal!`;
                 utilFeedback.classList.remove('error');
             });
 
@@ -3308,7 +3519,7 @@
                 utilFeedback.classList.remove('error');
             });
 
-            // Tab Transaksi Cepat + Auto-deteksi provider saat input no HP
+            // Tab Transaksi Cepat
             document.getElementById('quickServiceSelect').addEventListener('change', syncQuickProviderAndDenoms);
             document.getElementById('quickCustomerInput').addEventListener('input', syncQuickProviderAndDenoms);
             document.getElementById('quickProviderSelect').addEventListener('change', refreshQuickDenomOptions);
@@ -3374,7 +3585,7 @@
             });
 
             // Pengaturan & Impor Pricelist IAK
-            document.getElementById('profileForm').addEventListener('submit', (e) => {
+            document.getElementById('profileForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 state.merchantName = document.getElementById('merchantNameInput').value.trim() || 'The Royalless';
                 state.backendUrl = document.getElementById('backendUrlSetting').value.trim().replace(/\/+$/, '');
@@ -3382,8 +3593,30 @@
                 if (addrInput) state.storeAddress = addrInput.value.trim();
                 const paperSelect = document.getElementById('printPaperSelect');
                 if (paperSelect) state.printPaper = paperSelect.value;
+                const useIakSelect = document.getElementById('useIakBalanceSelect');
+                if (useIakSelect) state.useIakBalance = useIakSelect.value === 'true';
                 saveState();
                 updateHeader();
+
+                const fb = document.getElementById('settingsSyncFeedback');
+                if (state.mode === 'live' && state.useIakBalance && state.backendUrl) {
+                    const res = await fetchAndSyncIakBalance();
+                    fb.textContent = `Pengaturan tersimpan. ${res.message}`;
+                    fb.classList.toggle('error', !res.ok);
+                } else {
+                    fb.textContent = 'Pengaturan berhasil disimpan.';
+                    fb.classList.remove('error');
+                }
+            });
+
+            document.getElementById('btnSettingsSyncIak').addEventListener('click', async () => {
+                state.backendUrl = document.getElementById('backendUrlSetting').value.trim().replace(/\/+$/, '');
+                state.useIakBalance = document.getElementById('useIakBalanceSelect').value === 'true';
+                saveState();
+                const fb = document.getElementById('settingsSyncFeedback');
+                const res = await fetchAndSyncIakBalance();
+                fb.textContent = res.message;
+                fb.classList.toggle('error', !res.ok);
             });
 
             const importPricelistForm = document.getElementById('importPricelistForm');
@@ -3550,6 +3783,10 @@
             renderHistoryTable();
             renderNotes();
             renderKolektifTable();
+
+            if (state.mode === 'live' && state.useIakBalance && state.backendUrl) {
+                fetchAndSyncIakBalance({ silent: true });
+            }
         });
     </script>
 </body>
