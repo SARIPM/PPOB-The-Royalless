@@ -748,6 +748,50 @@
         }
 
         /* =====================================================================
+           PROVIDER FILTER CHIPS & GROUPED DENOMS
+           ===================================================================== */
+        .provider-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .provider-chip {
+            padding: 5px 10px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border-subtle);
+            background: var(--sky-50);
+            color: var(--sky-950);
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .provider-chip:hover {
+            border-color: var(--mint-500);
+            background: var(--mint-50);
+        }
+
+        .provider-chip.active {
+            background: var(--sky-900);
+            border-color: var(--sky-900);
+            color: #ffffff;
+        }
+
+        .provider-group-title {
+            grid-column: 1 / -1;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--sky-900);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 6px 2px 2px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        /* =====================================================================
            MODAL TRANSAKSI & STRUK HIJAU + TOMBOL CETAK
            ===================================================================== */
         .modal-backdrop {
@@ -771,7 +815,7 @@
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-lg);
             width: 100%;
-            max-width: 480px;
+            max-width: 500px;
             max-height: 90vh;
             overflow-y: auto;
             padding: 20px;
@@ -798,8 +842,9 @@
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
-            max-height: 240px;
+            max-height: 260px;
             overflow-y: auto;
+            padding-right: 4px;
         }
 
         .denom-option {
@@ -823,10 +868,19 @@
             box-shadow: inset 0 0 0 1px var(--mint-600);
         }
 
+        .denom-provider {
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: var(--sky-800);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
         .denom-name {
             font-size: 0.8rem;
             font-weight: 700;
             color: var(--text-primary);
+            margin-top: 1px;
         }
 
         .denom-price {
@@ -983,7 +1037,7 @@
                 <div>
                     <span class="promo-tag">The Royalless Digital Hub</span>
                     <div class="promo-title">MENERIMA PENDAFTARAN &amp; TRANSAKSI QRIS</div>
-                    <div class="promo-sub">Layanan lengkap Pulsa, Paket Data, Token PLN, Tagihan, E-Wallet &amp; Voucher</div>
+                    <div class="promo-sub">Layanan lengkap Pulsa, Paket Data, Token PLN, Tagihan, E-Wallet, Game &amp; Voucher per Provider</div>
                 </div>
                 <div class="qris-mockup" aria-hidden="true">
                     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2">
@@ -1008,7 +1062,7 @@
                         type="search"
                         id="serviceSearchInput"
                         class="search-input"
-                        placeholder="Cari layanan (Pulsa, Token PLN, BPJS, DANA, Grab...)"
+                        placeholder="Cari layanan atau provider (Telkomsel, Axis, Farlight 84, BPJS, DANA...)"
                     />
                 </div>
                 <div class="filter-chips" id="sectionFilterChips"></div>
@@ -1022,7 +1076,7 @@
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Transaksi &amp; Cek Tagihan</h1>
-                    <p class="page-subtitle">Proses prabayar atau cek tagihan pascabayar dengan cepat.</p>
+                    <p class="page-subtitle">Proses prabayar per provider atau cek tagihan pascabayar dengan cepat.</p>
                 </div>
             </div>
 
@@ -1033,9 +1087,14 @@
                         <select id="quickServiceSelect"></select>
                     </div>
                     <div class="form-group">
-                        <label for="quickDenomSelect">Pilih Nominal / Produk</label>
-                        <select id="quickDenomSelect"></select>
+                        <label for="quickProviderSelect">Filter Provider / Operator</label>
+                        <select id="quickProviderSelect"></select>
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="quickDenomSelect">Pilih Nominal / Produk</label>
+                    <select id="quickDenomSelect"></select>
                 </div>
 
                 <div class="form-row-2">
@@ -1172,7 +1231,7 @@
             <div class="page-header">
                 <div>
                     <h2 class="page-title">Pengaturan &amp; Katalog Produk</h2>
-                    <p class="page-subtitle">Atur nama outlet, jenis kertas printer struk, impor pricelist Excel IAK, dan kelola kode SKU produk.</p>
+                    <p class="page-subtitle">Atur nama outlet, jenis kertas printer struk, impor pricelist Excel IAK (otomatis pisah per provider), dan kelola kode SKU produk.</p>
                 </div>
             </div>
 
@@ -1211,7 +1270,7 @@
                 <div class="page-header" style="margin-bottom:10px;">
                     <div>
                         <h3 class="page-title" style="font-size:0.96rem;">Impor File Pricelist Harga IAK (.xlsx / .xls / .csv)</h3>
-                        <p class="page-subtitle">Unggah file <code>pricelist_...xlsx</code> dari dashboard IAK untuk mengisi otomatis kode SKU &amp; harga jual ke aplikasi.</p>
+                        <p class="page-subtitle">Produk game (seperti Farlight 84, FF, ML) tidak akan lagi tercampur ke Pulsa, dan setiap item dipisahkan per provider.</p>
                     </div>
                 </div>
                 <form id="importPricelistForm" class="form-grid">
@@ -1244,7 +1303,7 @@
             <div class="page-header" style="margin-top:8px;">
                 <div>
                     <h3 class="page-title" style="font-size:0.96rem;">Tambah Item / Nominal Layanan Manual</h3>
-                    <p class="page-subtitle">Tambahkan satu denominasi baru ke layanan yang tersedia.</p>
+                    <p class="page-subtitle">Tambahkan satu denominasi baru beserta provider-nya ke layanan yang tersedia.</p>
                 </div>
             </div>
 
@@ -1255,29 +1314,35 @@
                         <select id="newDenomService"></select>
                     </div>
                     <div class="form-group">
-                        <label for="newDenomSku">Kode SKU</label>
-                        <input type="text" id="newDenomSku" placeholder="Contoh: haxis5000" required />
+                        <label for="newDenomProvider">Provider / Operator</label>
+                        <input type="text" id="newDenomProvider" placeholder="Contoh: Telkomsel / Axis / Farlight 84" required />
                     </div>
                 </div>
                 <div class="form-row-2">
                     <div class="form-group">
+                        <label for="newDenomSku">Kode SKU</label>
+                        <input type="text" id="newDenomSku" placeholder="Contoh: haxis5000" required />
+                    </div>
+                    <div class="form-group">
                         <label for="newDenomName">Nama Produk / Nominal</label>
                         <input type="text" id="newDenomName" placeholder="Contoh: Pulsa Axis 5.000" required />
                     </div>
+                </div>
+                <div class="form-row-2">
                     <div class="form-group">
                         <label for="newDenomPrice">Harga Jual (Rp)</label>
                         <input type="number" id="newDenomPrice" min="0" placeholder="7000" required />
                     </div>
-                </div>
-                <div>
-                    <button type="submit" class="btn btn-soft btn-sm">+ Tambah ke Layanan</button>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-soft btn-sm" style="margin-top:auto;">+ Tambah ke Layanan</button>
+                    </div>
                 </div>
             </form>
 
             <div class="page-header" style="margin-top:24px; padding-top:18px; border-top:1px solid var(--border-subtle);">
                 <div>
                     <h3 class="page-title" style="font-size:0.96rem;">Pengaturan Produk &amp; Daftar Harga</h3>
-                    <p class="page-subtitle">Ubah kode SKU IAK, nama produk, atau harga jual langsung dari tabel di bawah.</p>
+                    <p class="page-subtitle">Filter per layanan &amp; provider, lalu ubah kode SKU, nama produk, atau harga jual.</p>
                 </div>
                 <button type="button" class="btn btn-outline btn-sm" id="btnResetCatalog">Reset Default</button>
             </div>
@@ -1288,8 +1353,12 @@
                     <select id="manageServiceFilter"></select>
                 </div>
                 <div class="form-group">
+                    <label for="manageProviderFilter">Filter Provider</label>
+                    <select id="manageProviderFilter"></select>
+                </div>
+                <div class="form-group">
                     <label for="manageSearchInput">Cari Produk / SKU</label>
-                    <input type="search" id="manageSearchInput" placeholder="Cari Axis, haxis5000, Token..." />
+                    <input type="search" id="manageSearchInput" placeholder="Cari Axis, Farlight 84, haxis5000..." />
                 </div>
             </div>
 
@@ -1298,6 +1367,7 @@
                     <thead>
                         <tr>
                             <th>Layanan</th>
+                            <th>Provider</th>
                             <th>Kode SKU</th>
                             <th>Nama Produk</th>
                             <th>Harga Jual (Rp)</th>
@@ -1323,7 +1393,9 @@
 
             <form id="modalTrxForm" class="form-grid">
                 <div class="form-group">
-                    <label>Pilih Nominal / Paket</label>
+                    <label>Filter Provider / Operator</label>
+                    <div class="provider-chips" id="modalProviderChips"></div>
+                    <label style="margin-top:4px;">Pilih Nominal / Paket</label>
                     <div class="denom-grid" id="modalDenomGrid"></div>
                 </div>
 
@@ -1464,10 +1536,10 @@
     <script>
         /**
          * =====================================================================
-         * DATA LAYANAN PPOB THE ROYALLESS
+         * DATA LAYANAN PPOB THE ROYALLESS (TERPISAH BERDASARKAN PROVIDER)
          * =====================================================================
          */
-        const STORAGE_KEY = 'royalless_ppob_green_v1';
+        const STORAGE_KEY = 'royalless_ppob_green_v2';
 
         const SERVICE_SECTIONS = [
             {
@@ -1475,35 +1547,41 @@
                 title: 'Isi Ulang Sehari-hari',
                 items: [
                     { id: 'pulsa', name: 'Pulsa', kind: 'prepaid', icon: 'phone', denoms: [
-                        { sku: 'PULSA5', label: 'Pulsa 5.000', price: 6800 },
-                        { sku: 'PULSA10', label: 'Pulsa 10.000', price: 11800 },
-                        { sku: 'PULSA20', label: 'Pulsa 20.000', price: 21500 },
-                        { sku: 'PULSA50', label: 'Pulsa 50.000', price: 51200 }
+                        { provider: 'Telkomsel', sku: 'PULSA5', label: 'Pulsa 5.000', price: 6800 },
+                        { provider: 'Telkomsel', sku: 'PULSA10', label: 'Pulsa 10.000', price: 11800 },
+                        { provider: 'Indosat', sku: 'ISAT5', label: 'Pulsa 5.000', price: 6500 },
+                        { provider: 'XL', sku: 'XL5', label: 'Pulsa 5.000', price: 6600 },
+                        { provider: 'Axis', sku: 'AXIS5', label: 'Pulsa 5.000', price: 6400 },
+                        { provider: 'Tri', sku: 'TRI5', label: 'Pulsa 5.000', price: 6500 },
+                        { provider: 'Smartfren', sku: 'SF5', label: 'Pulsa 5.000', price: 6500 }
                     ]},
                     { id: 'paket-internet', name: 'Paket Internet', kind: 'prepaid', icon: 'wifi', denoms: [
-                        { sku: 'DATA2GB', label: 'Internet 2GB / 3 Hari', price: 14500 },
-                        { sku: 'DATA10GB', label: 'Internet 10GB / 30 Hari', price: 48000 }
+                        { provider: 'Telkomsel', sku: 'DATA2GB', label: 'Internet 2GB / 3 Hari', price: 14500 },
+                        { provider: 'Indosat', sku: 'IDDATA3GB', label: 'Freedom 3GB / 30 Hari', price: 22000 },
+                        { provider: 'XL', sku: 'XLDATA5GB', label: 'Xtra Combo 5GB', price: 32000 },
+                        { provider: 'Axis', sku: 'AXISDATA4GB', label: 'Bronet 4GB / 30 Hari', price: 24000 }
                     ]},
                     { id: 'paket-telp', name: 'Paket Telp', kind: 'prepaid', icon: 'call', denoms: [
-                        { sku: 'TELP100', label: 'Paket Nelpon 100 Menit', price: 16000 },
-                        { sku: 'TELP300', label: 'Paket Nelpon 300 Menit', price: 32000 }
+                        { provider: 'Telkomsel', sku: 'TELP100', label: 'Nelpon 100 Menit', price: 16000 },
+                        { provider: 'Indosat', sku: 'ISTELP150', label: 'Nelpon 150 Menit', price: 18500 }
                     ]},
                     { id: 'paket-sms', name: 'Paket SMS', kind: 'prepaid', icon: 'sms', denoms: [
-                        { sku: 'SMS250', label: 'Paket 250 SMS', price: 7500 },
-                        { sku: 'SMS500', label: 'Paket 500 SMS', price: 13000 }
+                        { provider: 'Telkomsel', sku: 'SMS250', label: 'Paket 250 SMS', price: 7500 },
+                        { provider: 'Indosat', sku: 'ISSMS500', label: 'Paket 500 SMS', price: 13000 }
                     ]},
                     { id: 'token-pln', name: 'Token PLN', kind: 'prepaid', icon: 'bulb', denoms: [
-                        { sku: 'PLN20', label: 'Token PLN 20.000', price: 22000 },
-                        { sku: 'PLN50', label: 'Token PLN 50.000', price: 52000 },
-                        { sku: 'PLN100', label: 'Token PLN 100.000', price: 102000 },
-                        { sku: 'PLN200', label: 'Token PLN 200.000', price: 202000 }
+                        { provider: 'PLN Prabayar', sku: 'PLN20', label: 'Token PLN 20.000', price: 22000 },
+                        { provider: 'PLN Prabayar', sku: 'PLN50', label: 'Token PLN 50.000', price: 52000 },
+                        { provider: 'PLN Prabayar', sku: 'PLN100', label: 'Token PLN 100.000', price: 102000 },
+                        { provider: 'PLN Prabayar', sku: 'PLN200', label: 'Token PLN 200.000', price: 202000 }
                     ]},
                     { id: 'masa-aktif', name: 'Masa Aktif', kind: 'prepaid', icon: 'sim', denoms: [
-                        { sku: 'MA7', label: 'Tambah Masa Aktif 7 Hari', price: 6000 },
-                        { sku: 'MA30', label: 'Tambah Masa Aktif 30 Hari', price: 16500 }
+                        { provider: 'Telkomsel', sku: 'MA7', label: 'Masa Aktif 7 Hari', price: 6000 },
+                        { provider: 'Indosat', sku: 'ISMA30', label: 'Masa Aktif 30 Hari', price: 16500 },
+                        { provider: 'Tri', sku: 'TRIMA30', label: 'Masa Aktif 30 Hari', price: 14000 }
                     ]},
                     { id: 'info-kartu', name: 'Info Kartu', kind: 'info', icon: 'cardInfo', denoms: [
-                        { sku: 'CEKKARTU', label: 'Cek Status & Masa Aktif Kartu', price: 0 }
+                        { provider: 'Umum', sku: 'CEKKARTU', label: 'Cek Status & Masa Aktif Kartu', price: 0 }
                     ]}
                 ]
             },
@@ -1512,35 +1590,43 @@
                 title: 'Voucher dan Kartu Perdana',
                 items: [
                     { id: 'reedem-voucher', name: 'Reedem Voucher', kind: 'prepaid', icon: 'ticket', denoms: [
-                        { sku: 'RDV10', label: 'Reedem Voucher 10k', price: 11200 },
-                        { sku: 'RDV25', label: 'Reedem Voucher 25k', price: 26200 }
+                        { provider: 'Telkomsel', sku: 'RDV10', label: 'Reedem Voucher 10k', price: 11200 },
+                        { provider: 'Axis', sku: 'RDVAXIS', label: 'Reedem Voucher Axis', price: 15000 }
                     ]},
                     { id: 'cek-status-voucher', name: 'Cek Status Voucher', kind: 'info', icon: 'ticketCheck', denoms: [
-                        { sku: 'CSVOUCHER', label: 'Cek Status Kode Voucher', price: 0 }
+                        { provider: 'Umum', sku: 'CSVOUCHER', label: 'Cek Status Kode Voucher', price: 0 }
                     ]},
                     { id: 'voucher-internet', name: 'Voucher Internet', kind: 'prepaid', icon: 'voucherGold', denoms: [
-                        { sku: 'VDATA3GB', label: 'Voucher Data 3GB', price: 18500 },
-                        { sku: 'VDATA8GB', label: 'Voucher Data 8GB', price: 36500 }
+                        { provider: 'Axis', sku: 'VAXIS3GB', label: 'Voucher Data 3GB', price: 18500 },
+                        { provider: 'XL', sku: 'VXL8GB', label: 'Voucher Data 8GB', price: 36500 }
                     ]},
                     { id: 'aktivasi-voucher', name: 'Aktivasi Voucher', kind: 'prepaid', icon: 'voucherGold', denoms: [
-                        { sku: 'AKTVOUCHER', label: 'Aktivasi Voucher Kosong', price: 5000 }
+                        { provider: 'Umum', sku: 'AKTVOUCHER', label: 'Aktivasi Voucher Kosong', price: 5000 }
                     ]},
                     { id: 'inject-kartu-perdana', name: 'Inject Kartu Perdana', kind: 'prepaid', icon: 'sim', denoms: [
-                        { sku: 'INJPERDANA', label: 'Inject Paket Kartu Perdana', price: 25000 }
+                        { provider: 'Umum', sku: 'INJPERDANA', label: 'Inject Paket Kartu Perdana', price: 25000 }
                     ]}
                 ]
             },
             {
                 id: 'voucher-hiburan',
-                title: 'Voucher Hiburan',
+                title: 'Voucher Hiburan & Game',
                 items: [
                     { id: 'free-fire', name: 'Free Fire', kind: 'prepaid', icon: 'gameFF', denoms: [
-                        { sku: 'FF70', label: '70 Diamonds Free Fire', price: 11500 },
-                        { sku: 'FF140', label: '140 Diamonds Free Fire', price: 21500 }
+                        { provider: 'Free Fire', sku: 'FF70', label: '70 Diamonds Free Fire', price: 11500 },
+                        { provider: 'Free Fire', sku: 'FF140', label: '140 Diamonds Free Fire', price: 21500 }
                     ]},
                     { id: 'mobile-legend', name: 'Mobile Legend', kind: 'prepaid', icon: 'gameML', denoms: [
-                        { sku: 'ML86', label: '86 Diamonds MLBB', price: 23500 },
-                        { sku: 'ML172', label: '172 Diamonds MLBB', price: 46000 }
+                        { provider: 'Mobile Legends', sku: 'ML86', label: '86 Diamonds MLBB', price: 23500 },
+                        { provider: 'Mobile Legends', sku: 'ML172', label: '172 Diamonds MLBB', price: 46000 }
+                    ]},
+                    { id: 'game-lainnya', name: 'Game Lainnya', kind: 'prepaid', icon: 'gameFF', denoms: [
+                        { provider: 'Farlight 84', sku: 'FL84_5', label: 'Farlight 84 - 5 Diamonds', price: 2300 },
+                        { provider: 'Farlight 84', sku: 'FL84_10', label: 'Farlight 84 - 10 Diamonds', price: 4500 },
+                        { provider: 'Farlight 84', sku: 'FL84_20', label: 'Farlight 84 - 20 Diamonds', price: 5500 },
+                        { provider: 'Farlight 84', sku: 'FL84_30', label: 'Farlight 84 - 30 Diamonds', price: 7500 },
+                        { provider: 'PUBG Mobile', sku: 'PUBG60', label: '60 UC PUBG Mobile', price: 15500 },
+                        { provider: 'Genshin Impact', sku: 'GI60', label: '60 Genesis Crystals', price: 16500 }
                     ]}
                 ]
             },
@@ -1549,34 +1635,34 @@
                 title: 'Tagihan',
                 items: [
                     { id: 'bpjs', name: 'BPJS', kind: 'postpaid', billCode: 'BPJS', icon: 'shield', denoms: [
-                        { sku: 'BPJS', label: 'Bayar Tagihan BPJS Kesehatan', price: 2500 }
+                        { provider: 'BPJS Kesehatan', sku: 'BPJS', label: 'Bayar Tagihan BPJS Kesehatan', price: 2500 }
                     ]},
                     { id: 'gas-negara', name: 'Gas Negara (PGN)', kind: 'postpaid', billCode: 'PGN', icon: 'lpg', denoms: [
-                        { sku: 'PGN', label: 'Tagihan Gas Negara PGN', price: 3000 }
+                        { provider: 'PGN', sku: 'PGN', label: 'Tagihan Gas Negara PGN', price: 3000 }
                     ]},
                     { id: 'pertagas', name: 'Pertagas (GAS)', kind: 'postpaid', billCode: 'PERTAGAS', icon: 'lpg', denoms: [
-                        { sku: 'PERTAGAS', label: 'Tagihan Pertagas', price: 3000 }
+                        { provider: 'Pertagas', sku: 'PERTAGAS', label: 'Tagihan Pertagas', price: 3000 }
                     ]},
                     { id: 'pln-tagihan', name: 'PLN', kind: 'postpaid', billCode: 'PLNPOSTPAID', icon: 'bulb', denoms: [
-                        { sku: 'PLNPOSTPAID', label: 'Tagihan Listrik PLN Pascabayar', price: 2500 }
+                        { provider: 'PLN Pascabayar', sku: 'PLNPOSTPAID', label: 'Tagihan Listrik PLN Pascabayar', price: 2500 }
                     ]},
                     { id: 'telkom-indihome', name: 'Telkom / Indihome', kind: 'postpaid', billCode: 'INDIHOME', icon: 'internetBill', denoms: [
-                        { sku: 'INDIHOME', label: 'Tagihan Telkom / IndiHome', price: 2500 }
+                        { provider: 'IndiHome', sku: 'INDIHOME', label: 'Tagihan Telkom / IndiHome', price: 2500 }
                     ]},
                     { id: 'tv-berbayar', name: 'TV Berbayar', kind: 'postpaid', billCode: 'TVPAY', icon: 'tv', denoms: [
-                        { sku: 'TVPAY', label: 'Tagihan TV Berbayar', price: 2500 }
+                        { provider: 'TV Berbayar', sku: 'TVPAY', label: 'Tagihan TV Berbayar', price: 2500 }
                     ]},
                     { id: 'tagihan-seluler', name: 'Tagihan Seluler', kind: 'postpaid', billCode: 'HPPOSTPAID', icon: 'phone', denoms: [
-                        { sku: 'HPPOSTPAID', label: 'Tagihan Pascabayar Seluler', price: 2500 }
+                        { provider: 'Pascabayar', sku: 'HPPOSTPAID', label: 'Tagihan Pascabayar Seluler', price: 2500 }
                     ]},
                     { id: 'cicilan-finance', name: 'Cicilan Finance', kind: 'postpaid', billCode: 'MULTIFINANCE', icon: 'finance', denoms: [
-                        { sku: 'MULTIFINANCE', label: 'Angsuran Multifinance', price: 3500 }
+                        { provider: 'Multifinance', sku: 'MULTIFINANCE', label: 'Angsuran Multifinance', price: 3500 }
                     ]},
                     { id: 'internet-bulanan', name: 'Internet Bulanan', kind: 'postpaid', billCode: 'INTERNET', icon: 'internetBill', denoms: [
-                        { sku: 'INTERNET', label: 'Tagihan Internet Bulanan', price: 2500 }
+                        { provider: 'ISP Internet', sku: 'INTERNET', label: 'Tagihan Internet Bulanan', price: 2500 }
                     ]},
                     { id: 'pdam', name: 'PDAM', kind: 'postpaid', billCode: 'PDAM', icon: 'water', denoms: [
-                        { sku: 'PDAM', label: 'Tagihan Air PDAM', price: 2500 }
+                        { provider: 'PDAM', sku: 'PDAM', label: 'Tagihan Air PDAM', price: 2500 }
                     ]}
                 ]
             },
@@ -1585,58 +1671,58 @@
                 title: 'Dompet Digital',
                 items: [
                     { id: 'bebas-nominal', name: 'Bebas Nominal', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'EWALLET25', label: 'Top Up E-Wallet 25.000', price: 26500 },
-                        { sku: 'EWALLET50', label: 'Top Up E-Wallet 50.000', price: 51500 }
+                        { provider: 'E-Wallet', sku: 'EWALLET25', label: 'Top Up E-Wallet 25.000', price: 26500 },
+                        { provider: 'E-Wallet', sku: 'EWALLET50', label: 'Top Up E-Wallet 50.000', price: 51500 }
                     ]},
                     { id: 'dana', name: 'Dana', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'DANA10', label: 'Saldo DANA 10.000', price: 11500 },
-                        { sku: 'DANA20', label: 'Saldo DANA 20.000', price: 21500 },
-                        { sku: 'DANA50', label: 'Saldo DANA 50.000', price: 51500 }
+                        { provider: 'DANA', sku: 'DANA10', label: 'Saldo DANA 10.000', price: 11500 },
+                        { provider: 'DANA', sku: 'DANA20', label: 'Saldo DANA 20.000', price: 21500 },
+                        { provider: 'DANA', sku: 'DANA50', label: 'Saldo DANA 50.000', price: 51500 }
                     ]},
                     { id: 'ovo', name: 'OVO', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'OVO10', label: 'Saldo OVO 10.000', price: 11500 },
-                        { sku: 'OVO25', label: 'Saldo OVO 25.000', price: 26500 }
+                        { provider: 'OVO', sku: 'OVO10', label: 'Saldo OVO 10.000', price: 11500 },
+                        { provider: 'OVO', sku: 'OVO25', label: 'Saldo OVO 25.000', price: 26500 }
                     ]},
                     { id: 'linkaja', name: 'LinkAja', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'LINKAJA10', label: 'Saldo LinkAja 10.000', price: 11500 },
-                        { sku: 'LINKAJA50', label: 'Saldo LinkAja 50.000', price: 51500 }
+                        { provider: 'LinkAja', sku: 'LINKAJA10', label: 'Saldo LinkAja 10.000', price: 11500 },
+                        { provider: 'LinkAja', sku: 'LINKAJA50', label: 'Saldo LinkAja 50.000', price: 51500 }
                     ]},
                     { id: 'shopeepay', name: 'ShopeePay', kind: 'prepaid', icon: 'bag', denoms: [
-                        { sku: 'SHOPEEPAY10', label: 'Saldo ShopeePay 10.000', price: 11500 },
-                        { sku: 'SHOPEEPAY50', label: 'Saldo ShopeePay 50.000', price: 51500 }
+                        { provider: 'ShopeePay', sku: 'SHOPEEPAY10', label: 'Saldo ShopeePay 10.000', price: 11500 },
+                        { provider: 'ShopeePay', sku: 'SHOPEEPAY50', label: 'Saldo ShopeePay 50.000', price: 51500 }
                     ]},
                     { id: 'shopee-driver', name: 'Shopee Driver', kind: 'prepaid', icon: 'bag', denoms: [
-                        { sku: 'SHDRV25', label: 'Top Up Shopee Driver 25.000', price: 26500 }
+                        { provider: 'Shopee Driver', sku: 'SHDRV25', label: 'Top Up Shopee Driver 25.000', price: 26500 }
                     ]},
                     { id: 'maxim-driver', name: 'Maxim Driver', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'MAXDRV25', label: 'Top Up Maxim Driver 25.000', price: 26500 }
+                        { provider: 'Maxim Driver', sku: 'MAXDRV25', label: 'Top Up Maxim Driver 25.000', price: 26500 }
                     ]},
                     { id: 'maxim-customer', name: 'Maxim Customer', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'MAXCUS25', label: 'Top Up Maxim Customer 25.000', price: 26500 }
+                        { provider: 'Maxim Customer', sku: 'MAXCUS25', label: 'Top Up Maxim Customer 25.000', price: 26500 }
                     ]},
                     { id: 'grab-penumpang', name: 'Grab Penumpang', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'GRABPAX25', label: 'Saldo Grab Penumpang 25.000', price: 26500 }
+                        { provider: 'Grab', sku: 'GRABPAX25', label: 'Saldo Grab Penumpang 25.000', price: 26500 }
                     ]},
                     { id: 'gojek-penumpang', name: 'Gojek Penumpang', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'GOPAX25', label: 'Saldo Gojek Penumpang 25.000', price: 26500 }
+                        { provider: 'Gojek', sku: 'GOPAX25', label: 'Saldo Gojek Penumpang 25.000', price: 26500 }
                     ]},
                     { id: 'grab-driver', name: 'Grab Driver', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'GRABDRV25', label: 'Saldo Grab Driver 25.000', price: 26500 }
+                        { provider: 'Grab Driver', sku: 'GRABDRV25', label: 'Saldo Grab Driver 25.000', price: 26500 }
                     ]},
                     { id: 'gojek-driver', name: 'Gojek Driver', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'GODRV25', label: 'Saldo Gojek Driver 25.000', price: 26500 }
+                        { provider: 'Gojek Driver', sku: 'GODRV25', label: 'Saldo Gojek Driver 25.000', price: 26500 }
                     ]},
                     { id: 'doku', name: 'Doku', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'DOKU20', label: 'Saldo DOKU 20.000', price: 21500 }
+                        { provider: 'DOKU', sku: 'DOKU20', label: 'Saldo DOKU 20.000', price: 21500 }
                     ]},
                     { id: 'sakuku', name: 'Sakuku', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'SAKUKU25', label: 'Saldo Sakuku 25.000', price: 26500 }
+                        { provider: 'Sakuku', sku: 'SAKUKU25', label: 'Saldo Sakuku 25.000', price: 26500 }
                     ]},
                     { id: 'isaku', name: 'I-saku', kind: 'prepaid', icon: 'walletCoin', denoms: [
-                        { sku: 'ISAKU20', label: 'Saldo i.saku 20.000', price: 21500 }
+                        { provider: 'i.saku', sku: 'ISAKU20', label: 'Saldo i.saku 20.000', price: 21500 }
                     ]},
                     { id: 'info-ewallet', name: 'Info Ewallet', kind: 'info', icon: 'cardInfo', denoms: [
-                        { sku: 'CEKEWALLET', label: 'Cek Tujuan E-Wallet', price: 0 }
+                        { provider: 'Umum', sku: 'CEKEWALLET', label: 'Cek Tujuan E-Wallet', price: 0 }
                     ]}
                 ]
             },
@@ -1645,22 +1731,22 @@
                 title: 'Produk Lainnya',
                 items: [
                     { id: 'saldo-mtix-xxi', name: 'Saldo MTIX XXI', kind: 'prepaid', icon: 'ticket', denoms: [
-                        { sku: 'MTIX50', label: 'Saldo MTIX XXI 50.000', price: 52000 }
+                        { provider: 'MTIX XXI', sku: 'MTIX50', label: 'Saldo MTIX XXI 50.000', price: 52000 }
                     ]},
                     { id: 'bni-tapcash', name: 'BNI TapCash', kind: 'prepaid', icon: 'cardInfo', denoms: [
-                        { sku: 'TAPCASH20', label: 'Top Up BNI TapCash 20.000', price: 22000 }
+                        { provider: 'BNI TapCash', sku: 'TAPCASH20', label: 'Top Up BNI TapCash 20.000', price: 22000 }
                     ]},
                     { id: 'bri-brizzi', name: 'BRI Brizzi', kind: 'prepaid', icon: 'cardInfo', denoms: [
-                        { sku: 'BRIZZI20', label: 'Top Up BRI Brizzi 20.000', price: 22000 }
+                        { provider: 'BRI Brizzi', sku: 'BRIZZI20', label: 'Top Up BRI Brizzi 20.000', price: 22000 }
                     ]},
                     { id: 'mandiri-emoney', name: 'Mandiri Emoney', kind: 'prepaid', icon: 'cardInfo', denoms: [
-                        { sku: 'EMONEY20', label: 'Top Up Mandiri e-Money 20.000', price: 22000 }
+                        { provider: 'Mandiri e-Money', sku: 'EMONEY20', label: 'Top Up Mandiri e-Money 20.000', price: 22000 }
                     ]},
                     { id: 'wifi-id', name: 'Wifi Id', kind: 'prepaid', icon: 'wifi', denoms: [
-                        { sku: 'WIFIID20', label: 'Voucher Wifi.id 20.000', price: 21500 }
+                        { provider: 'Wifi.id', sku: 'WIFIID20', label: 'Voucher Wifi.id 20.000', price: 21500 }
                     ]},
                     { id: 'token-pertagas', name: 'Token Pertagas', kind: 'prepaid', icon: 'lpg', denoms: [
-                        { sku: 'TOKENGAS50', label: 'Token Pertagas 50.000', price: 52500 }
+                        { provider: 'Pertagas', sku: 'TOKENGAS50', label: 'Token Pertagas 50.000', price: 52500 }
                     ]}
                 ]
             }
@@ -1723,7 +1809,8 @@
         };
 
         let activeModalService = null;
-        let activeModalDenomIndex = 0;
+        let activeModalProvider = 'all';
+        let activeModalSelectedDenom = null;
 
         function formatIdr(value) {
             return new Intl.NumberFormat('id-ID', {
@@ -1739,6 +1826,23 @@
             if (hour < 15) return 'Selamat siang!';
             if (hour < 18) return 'Selamat sore!';
             return 'Selamat malam!';
+        }
+
+        function normalizeProviderName(provider, label, sku) {
+            const raw = String(provider || '').trim();
+            const joined = `${raw} ${label || ''} ${sku || ''}`.toLowerCase();
+            if (joined.includes('farlight')) return 'Farlight 84';
+            if (joined.includes('free fire') || joined.includes('freefire') || joined.includes('ff')) return 'Free Fire';
+            if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'Mobile Legends';
+            if (joined.includes('pubg')) return 'PUBG Mobile';
+            if (joined.includes('genshin')) return 'Genshin Impact';
+            if (joined.includes('telkomsel') || joined.includes('simpati') || joined.includes('halo')) return 'Telkomsel';
+            if (joined.includes('indosat') || joined.includes('im3') || joined.includes('mentari')) return 'Indosat';
+            if (joined.includes('xl')) return 'XL';
+            if (joined.includes('axis')) return 'Axis';
+            if (joined.includes('tri') || joined.includes('3 ')) return 'Tri';
+            if (joined.includes('smartfren')) return 'Smartfren';
+            return raw || 'Umum';
         }
 
         function renderServiceIcon(iconType) {
@@ -1977,23 +2081,27 @@
                         if (!q) return true;
                         return item.name.toLowerCase().includes(q)
                             || sec.title.toLowerCase().includes(q)
-                            || item.denoms.some((d) => d.label.toLowerCase().includes(q) || d.sku.toLowerCase().includes(q));
+                            || item.denoms.some((d) =>
+                                d.label.toLowerCase().includes(q)
+                                || d.sku.toLowerCase().includes(q)
+                                || String(d.provider || '').toLowerCase().includes(q)
+                            );
                     });
                     return { ...sec, filteredItems };
                 })
                 .filter((sec) => sec.filteredItems.length > 0);
 
             if (visibleSections.length === 0) {
-                container.innerHTML = `<div class="page-card"><p style="color:var(--text-secondary);">Layanan "${state.searchQuery}" tidak ditemukan.</p></div>`;
+                container.innerHTML = `<div class="page-card"><p style="color:var(--text-secondary);">Layanan "${escapeHtmlText(state.searchQuery)}" tidak ditemukan.</p></div>`;
                 return;
             }
 
             container.innerHTML = visibleSections.map((sec) => `
-                <section class="service-section" aria-label="${sec.title}">
+                <section class="service-section" aria-label="${escapeHtmlText(sec.title)}">
                     <div class="section-heading">
                         <h2 class="section-title">
                             <span class="section-accent" aria-hidden="true"></span>
-                            <span>${sec.title}</span>
+                            <span>${escapeHtmlText(sec.title)}</span>
                         </h2>
                         <span class="section-count">${sec.filteredItems.length} Layanan</span>
                     </div>
@@ -2003,7 +2111,7 @@
                                 <div class="service-icon-wrap" aria-hidden="true">
                                     ${renderServiceIcon(item.icon)}
                                 </div>
-                                <span class="service-name">${item.name}</span>
+                                <span class="service-name">${escapeHtmlText(item.name)}</span>
                             </button>
                         `).join('')}
                     </div>
@@ -2029,18 +2137,28 @@
             return null;
         }
 
+        function getServiceProviders(service) {
+            const set = new Set();
+            (service?.denoms || []).forEach((d) => {
+                set.add(normalizeProviderName(d.provider, d.label, d.sku));
+            });
+            return Array.from(set);
+        }
+
         function populateQuickFormSelectors() {
             const serviceSelect = document.getElementById('quickServiceSelect');
+            const providerSelect = document.getElementById('quickProviderSelect');
             const denomSelect = document.getElementById('quickDenomSelect');
             const newDenomSelect = document.getElementById('newDenomService');
             const manageFilter = document.getElementById('manageServiceFilter');
+            const manageProviderFilter = document.getElementById('manageProviderFilter');
             const kolektifSelect = document.getElementById('kolektifServiceSelect');
 
             const allItems = state.sections.flatMap((s) => s.items);
             const currentVal = serviceSelect.value || allItems[0]?.id;
 
             const optionsHtml = allItems
-                .map((item) => `<option value="${item.id}">${item.name}</option>`)
+                .map((item) => `<option value="${item.id}">${escapeHtmlText(item.name)}</option>`)
                 .join('');
 
             serviceSelect.innerHTML = optionsHtml;
@@ -2052,10 +2170,19 @@
                 manageFilter.value = prevFilter;
             }
 
+            if (manageProviderFilter) {
+                const allProviders = new Set();
+                allItems.forEach((item) => getServiceProviders(item).forEach((p) => allProviders.add(p)));
+                const prevProv = manageProviderFilter.value || 'all';
+                manageProviderFilter.innerHTML = `<option value="all">Semua Provider</option>` +
+                    Array.from(allProviders).sort().map((p) => `<option value="${escapeHtmlText(p)}">${escapeHtmlText(p)}</option>`).join('');
+                manageProviderFilter.value = prevProv;
+            }
+
             if (kolektifSelect) {
                 const postpaidItems = allItems.filter((item) => item.kind === 'postpaid');
                 kolektifSelect.innerHTML = postpaidItems
-                    .map((item) => `<option value="${item.id}">${item.name}</option>`)
+                    .map((item) => `<option value="${item.id}">${escapeHtmlText(item.name)}</option>`)
                     .join('');
             }
 
@@ -2064,10 +2191,33 @@
             const selectedItem = findServiceById(serviceSelect.value) || allItems[0];
             if (!selectedItem) return;
 
-            denomSelect.innerHTML = selectedItem.denoms
-                .map((d, idx) => `<option value="${idx}">${d.label} (${formatIdr(d.price)})</option>`)
+            const providers = getServiceProviders(selectedItem);
+            providerSelect.innerHTML = `<option value="all">Semua Provider</option>` +
+                providers.map((p) => `<option value="${escapeHtmlText(p)}">${escapeHtmlText(p)}</option>`).join('');
+
+            refreshQuickDenomOptions();
+        }
+
+        function refreshQuickDenomOptions() {
+            const service = findServiceById(document.getElementById('quickServiceSelect').value);
+            const provider = document.getElementById('quickProviderSelect').value || 'all';
+            const denomSelect = document.getElementById('quickDenomSelect');
+            if (!service) return;
+
+            const entries = service.denoms
+                .map((d, idx) => ({ d, idx, prov: normalizeProviderName(d.provider, d.label, d.sku) }))
+                .filter((e) => provider === 'all' || e.prov === provider);
+
+            if (entries.length === 0) {
+                denomSelect.innerHTML = `<option value="">Tidak ada produk</option>`;
+                document.getElementById('quickAmountInput').value = 0;
+                return;
+            }
+
+            denomSelect.innerHTML = entries
+                .map((e) => `<option value="${e.idx}">[${escapeHtmlText(e.prov)}] ${escapeHtmlText(e.d.label)} (${formatIdr(e.d.price)})</option>`)
                 .join('');
-            document.getElementById('quickAmountInput').value = selectedItem.denoms[0]?.price || 0;
+            document.getElementById('quickAmountInput').value = entries[0].d.price || 0;
         }
 
         function renderManageCatalogTable() {
@@ -2075,6 +2225,7 @@
             if (!tbody) return;
 
             const filterServiceId = document.getElementById('manageServiceFilter')?.value || 'all';
+            const filterProvider = document.getElementById('manageProviderFilter')?.value || 'all';
             const query = (document.getElementById('manageSearchInput')?.value || '').trim().toLowerCase();
 
             const rows = [];
@@ -2082,29 +2233,33 @@
                 sec.items.forEach((item) => {
                     if (filterServiceId !== 'all' && item.id !== filterServiceId) return;
                     item.denoms.forEach((d, idx) => {
+                        const prov = normalizeProviderName(d.provider, d.label, d.sku);
+                        if (filterProvider !== 'all' && prov !== filterProvider) return;
                         const match = !query
                             || item.name.toLowerCase().includes(query)
+                            || prov.toLowerCase().includes(query)
                             || d.sku.toLowerCase().includes(query)
                             || d.label.toLowerCase().includes(query);
                         if (match) {
-                            rows.push({ serviceId: item.id, serviceName: item.name, denomIndex: idx, ...d });
+                            rows.push({ serviceId: item.id, serviceName: item.name, provider: prov, denomIndex: idx, ...d });
                         }
                     });
                 });
             });
 
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada produk yang cocok dengan filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Tidak ada produk yang cocok dengan filter.</td></tr>`;
                 return;
             }
 
             const visibleRows = rows.slice(0, 250);
             tbody.innerHTML = visibleRows.map((row) => `
                 <tr data-service-id="${row.serviceId}" data-denom-index="${row.denomIndex}">
-                    <td><strong>${row.serviceName}</strong></td>
-                    <td><input type="text" class="edit-sku" value="${row.sku}" style="min-width:110px; padding:6px 8px; font-family:var(--font-mono); font-size:0.78rem;" /></td>
-                    <td><input type="text" class="edit-label" value="${row.label}" style="min-width:160px; padding:6px 8px; font-size:0.8rem;" /></td>
-                    <td><input type="number" class="edit-price" min="0" value="${row.price}" style="min-width:110px; padding:6px 8px; font-size:0.8rem;" /></td>
+                    <td><strong>${escapeHtmlText(row.serviceName)}</strong></td>
+                    <td><input type="text" class="edit-provider" value="${escapeHtmlText(row.provider)}" style="min-width:110px; padding:6px 8px; font-size:0.78rem;" /></td>
+                    <td><input type="text" class="edit-sku" value="${escapeHtmlText(row.sku)}" style="min-width:100px; padding:6px 8px; font-family:var(--font-mono); font-size:0.78rem;" /></td>
+                    <td><input type="text" class="edit-label" value="${escapeHtmlText(row.label)}" style="min-width:150px; padding:6px 8px; font-size:0.8rem;" /></td>
+                    <td><input type="number" class="edit-price" min="0" value="${row.price}" style="min-width:100px; padding:6px 8px; font-size:0.8rem;" /></td>
                     <td style="white-space:nowrap;">
                         <button type="button" class="btn btn-soft btn-sm btn-save-denom">Simpan</button>
                         <button type="button" class="btn btn-danger btn-sm btn-del-denom">Hapus</button>
@@ -2114,7 +2269,7 @@
 
             const feedbackEl = document.getElementById('manageCatalogFeedback');
             if (rows.length > 250) {
-                feedbackEl.textContent = `Menampilkan 250 dari ${rows.length} produk. Gunakan kotak pencarian untuk menyaring lebih spesifik.`;
+                feedbackEl.textContent = `Menampilkan 250 dari ${rows.length} produk. Gunakan filter/pencarian untuk menyaring.`;
                 feedbackEl.classList.remove('error');
             }
 
@@ -2126,6 +2281,7 @@
                     const target = findServiceById(serviceId);
                     if (!target || !target.denoms[denomIndex]) return;
 
+                    const newProvider = tr.querySelector('.edit-provider').value.trim() || 'Umum';
                     const newSku = tr.querySelector('.edit-sku').value.trim();
                     const newLabel = tr.querySelector('.edit-label').value.trim();
                     const newPrice = Number(tr.querySelector('.edit-price').value) || 0;
@@ -2136,10 +2292,10 @@
                         return;
                     }
 
-                    target.denoms[denomIndex] = { sku: newSku, label: newLabel, price: newPrice };
+                    target.denoms[denomIndex] = { provider: newProvider, sku: newSku, label: newLabel, price: newPrice };
                     saveState();
                     populateQuickFormSelectors();
-                    feedbackEl.textContent = `Berhasil memperbarui ${newLabel} (${newSku}) — ${formatIdr(newPrice)}.`;
+                    feedbackEl.textContent = `Berhasil memperbarui [${newProvider}] ${newLabel} (${newSku}) — ${formatIdr(newPrice)}.`;
                     feedbackEl.classList.remove('error');
                 });
             });
@@ -2164,11 +2320,22 @@
 
         /**
          * =====================================================================
-         * LOGIKA IMPOR PRICELIST IAK (.xlsx / .xls / .csv)
+         * LOGIKA IMPOR PRICELIST IAK (.xlsx / .xls / .csv) - ANTI TERCAMPUR
          * =====================================================================
          */
         function mapIakRowToServiceId(typeText, operatorText, descText, codeText) {
             const joined = `${typeText} ${operatorText} ${descText} ${codeText}`.toLowerCase();
+
+            // Game & Hiburan (diprioritaskan agar tidak tercampur ke Pulsa!)
+            if (joined.includes('free fire') || joined.includes('freefire') || joined.includes('diamond ff')) return 'free-fire';
+            if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'mobile-legend';
+            if (
+                joined.includes('farlight') || joined.includes('pubg') || joined.includes('genshin')
+                || joined.includes('valorant') || joined.includes('roblox') || joined.includes('steam')
+                || joined.includes('voucher game') || joined.includes('uc ') || joined.includes('diamonds')
+            ) {
+                return 'game-lainnya';
+            }
 
             // Tagihan Pascabayar
             if (joined.includes('bpjs')) return 'bpjs';
@@ -2203,10 +2370,6 @@
             if (joined.includes('brizzi')) return 'bri-brizzi';
             if (joined.includes('emoney') || joined.includes('e-money') || joined.includes('mandiri')) return 'mandiri-emoney';
             if (joined.includes('mtix') || joined.includes('m-tix')) return 'saldo-mtix-xxi';
-
-            // Game & Hiburan
-            if (joined.includes('free fire') || joined.includes('freefire')) return 'free-fire';
-            if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'mobile-legend';
 
             // PLN & Wifi
             if (joined.includes('pln') || joined.includes('token listrik')) return 'token-pln';
@@ -2289,9 +2452,8 @@
                     const descText = colDesc !== -1 ? String(row[colDesc] || '').trim() : sku;
                     const typeText = colType !== -1 ? String(row[colType] || '').trim() : sheetName;
 
-                    const label = operatorText && !descText.toLowerCase().includes(operatorText.toLowerCase())
-                        ? `${operatorText} - ${descText}`
-                        : descText;
+                    const provider = normalizeProviderName(operatorText, descText, sku);
+                    const label = descText || sku;
 
                     const sellPrice = basePrice > 0 ? basePrice + margin : 0;
                     const targetServiceId = mapIakRowToServiceId(typeText, operatorText, descText, sku);
@@ -2302,10 +2464,11 @@
                         (d) => d.sku.toLowerCase() === sku.toLowerCase()
                     );
 
+                    const itemObj = { provider, sku, label, price: sellPrice };
                     if (existingIdx !== -1) {
-                        targetService.denoms[existingIdx] = { sku, label, price: sellPrice };
+                        targetService.denoms[existingIdx] = itemObj;
                     } else {
-                        targetService.denoms.push({ sku, label, price: sellPrice });
+                        targetService.denoms.push(itemObj);
                     }
                     importedCount++;
                 }
@@ -2345,12 +2508,12 @@
 
             tbody.innerHTML = state.history.map((trx, idx) => `
                 <tr>
-                    <td>${trx.time || '-'}</td>
-                    <td style="font-family:var(--font-mono); font-size:0.76rem;">${trx.refId || '-'}</td>
-                    <td><strong>${trx.serviceName || '-'}</strong><div style="font-size:0.74rem; color:var(--text-secondary);">${trx.productLabel || ''}</div></td>
-                    <td>${trx.customerId || '-'}</td>
+                    <td>${escapeHtmlText(trx.time || '-')}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.76rem;">${escapeHtmlText(trx.refId || '-')}</td>
+                    <td><strong>${escapeHtmlText(trx.serviceName || '-')}</strong><div style="font-size:0.74rem; color:var(--text-secondary);">${escapeHtmlText(trx.productLabel || '')}</div></td>
+                    <td>${escapeHtmlText(trx.customerId || '-')}</td>
                     <td><strong>${formatIdr(trx.amount || 0)}</strong></td>
-                    <td><span class="badge ${trx.status === 'PENDING' ? 'badge-warning' : 'badge-success'}">${trx.status || 'SUCCESS'}</span></td>
+                    <td><span class="badge ${trx.status === 'PENDING' ? 'badge-warning' : 'badge-success'}">${escapeHtmlText(trx.status || 'SUCCESS')}</span></td>
                     <td><button type="button" class="btn btn-primary btn-sm btn-history-print" data-trx-idx="${idx}">Cetak</button></td>
                 </tr>
             `).join('');
@@ -2375,9 +2538,9 @@
 
             container.innerHTML = state.notes.map((note) => `
                 <div class="note-card">
-                    <div class="note-text">${note.text}</div>
+                    <div class="note-text">${escapeHtmlText(note.text)}</div>
                     <div class="note-meta">
-                        <span>${note.time || ''}</span>
+                        <span>${escapeHtmlText(note.time || '')}</span>
                         <button type="button" class="btn btn-danger btn-sm btn-del-note" data-note-id="${note.id}">Hapus</button>
                     </div>
                 </div>
@@ -2405,13 +2568,13 @@
             tbody.innerHTML = state.kolektif.map((row) => `
                 <tr data-kolektif-id="${row.id}">
                     <td>
-                        <strong>${row.name}</strong>
-                        ${row.note ? `<div style="font-size:0.74rem; color:var(--text-secondary);">${row.note}</div>` : ''}
+                        <strong>${escapeHtmlText(row.name)}</strong>
+                        ${row.note ? `<div style="font-size:0.74rem; color:var(--text-secondary);">${escapeHtmlText(row.note)}</div>` : ''}
                     </td>
-                    <td>${row.serviceName}</td>
-                    <td style="font-family:var(--font-mono); font-size:0.78rem;">${row.customerId}</td>
+                    <td>${escapeHtmlText(row.serviceName)}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.78rem;">${escapeHtmlText(row.customerId)}</td>
                     <td><strong>${row.lastAmount > 0 ? formatIdr(row.lastAmount) : '-'}</strong></td>
-                    <td><span class="badge ${row.lastStatus === 'LUNAS' ? 'badge-success' : 'badge-warning'}">${row.lastStatus || 'BELUM CEK'}</span></td>
+                    <td><span class="badge ${row.lastStatus === 'LUNAS' ? 'badge-success' : 'badge-warning'}">${escapeHtmlText(row.lastStatus || 'BELUM CEK')}</span></td>
                     <td style="white-space:nowrap;">
                         <button type="button" class="btn btn-soft btn-sm btn-kol-check">Cek</button>
                         <button type="button" class="btn btn-primary btn-sm btn-kol-pay">Bayar</button>
@@ -2502,9 +2665,87 @@
             renderKolektifTable();
         }
 
+        function renderModalProviderChipsAndDenoms() {
+            const item = activeModalService;
+            if (!item) return;
+
+            const providers = getServiceProviders(item);
+            const chipsContainer = document.getElementById('modalProviderChips');
+            const chipList = ['all', ...providers];
+
+            chipsContainer.innerHTML = chipList.map((prov) => {
+                const label = prov === 'all' ? 'Semua Provider' : prov;
+                const active = activeModalProvider === prov ? 'active' : '';
+                return `<button type="button" class="provider-chip ${active}" data-prov="${escapeHtmlText(prov)}">${escapeHtmlText(label)}</button>`;
+            }).join('');
+
+            chipsContainer.querySelectorAll('.provider-chip').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activeModalProvider = btn.getAttribute('data-prov');
+                    renderModalProviderChipsAndDenoms();
+                });
+            });
+
+            const denoms = (Array.isArray(item.denoms) && item.denoms.length > 0
+                ? item.denoms
+                : [{ provider: 'Umum', sku: item.id.toUpperCase(), label: item.name, price: 0 }])
+                .map((d) => ({ ...d, provider: normalizeProviderName(d.provider, d.label, d.sku) }));
+
+            const filtered = denoms.filter((d) => activeModalProvider === 'all' || d.provider === activeModalProvider);
+
+            const denomGrid = document.getElementById('modalDenomGrid');
+            if (filtered.length === 0) {
+                denomGrid.innerHTML = `<div style="grid-column:1/-1; font-size:0.8rem; color:var(--text-muted);">Tidak ada produk pada provider ini.</div>`;
+                return;
+            }
+
+            // Kelompokkan berdasarkan provider agar selalu terpisah rapi
+            const grouped = new Map();
+            filtered.forEach((d) => {
+                if (!grouped.has(d.provider)) grouped.set(d.provider, []);
+                grouped.get(d.provider).push(d);
+            });
+
+            if (!activeModalSelectedDenom || !filtered.some((d) => d.sku === activeModalSelectedDenom.sku)) {
+                activeModalSelectedDenom = filtered[0];
+                document.getElementById('modalAmount').value = activeModalSelectedDenom.price || 0;
+            }
+
+            let html = '';
+            grouped.forEach((list, provName) => {
+                if (activeModalProvider === 'all' && grouped.size > 1) {
+                    html += `<div class="provider-group-title">${escapeHtmlText(provName)} (${list.length})</div>`;
+                }
+                list.forEach((d) => {
+                    const isSelected = activeModalSelectedDenom && activeModalSelectedDenom.sku === d.sku;
+                    html += `
+                        <button type="button" class="denom-option ${isSelected ? 'selected' : ''}" data-sku="${escapeHtmlText(d.sku)}">
+                            <div class="denom-provider">${escapeHtmlText(provName)}</div>
+                            <div class="denom-name">${escapeHtmlText(d.label)}</div>
+                            <div class="denom-price">${formatIdr(d.price)}</div>
+                        </button>
+                    `;
+                });
+            });
+
+            denomGrid.innerHTML = html;
+
+            denomGrid.querySelectorAll('.denom-option').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const sku = btn.getAttribute('data-sku');
+                    const picked = filtered.find((d) => d.sku === sku);
+                    if (!picked) return;
+                    activeModalSelectedDenom = picked;
+                    document.getElementById('modalAmount').value = picked.price || 0;
+                    renderModalProviderChipsAndDenoms();
+                });
+            });
+        }
+
         function openServiceModal(item) {
             activeModalService = item;
-            activeModalDenomIndex = 0;
+            activeModalProvider = 'all';
+            activeModalSelectedDenom = null;
 
             document.getElementById('serviceModalTitle').textContent = item.name;
             document.getElementById('modalCustomerId').value = '';
@@ -2519,29 +2760,7 @@
                 ? 'ID Pelanggan / Nomor Tagihan'
                 : 'Nomor HP / Nomor Tujuan';
 
-            const denomGrid = document.getElementById('modalDenomGrid');
-            const denoms = Array.isArray(item.denoms) && item.denoms.length > 0
-                ? item.denoms
-                : [{ sku: item.id.toUpperCase(), label: item.name, price: 0 }];
-
-            denomGrid.innerHTML = denoms.map((d, idx) => `
-                <button type="button" class="denom-option ${idx === 0 ? 'selected' : ''}" data-idx="${idx}">
-                    <div class="denom-name">${d.label}</div>
-                    <div class="denom-price">${formatIdr(d.price)}</div>
-                </button>
-            `).join('');
-
-            document.getElementById('modalAmount').value = denoms[0]?.price || 0;
-
-            denomGrid.querySelectorAll('.denom-option').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    denomGrid.querySelectorAll('.denom-option').forEach((b) => b.classList.remove('selected'));
-                    btn.classList.add('selected');
-                    activeModalDenomIndex = Number(btn.getAttribute('data-idx')) || 0;
-                    document.getElementById('modalAmount').value = denoms[activeModalDenomIndex]?.price || 0;
-                });
-            });
-
+            renderModalProviderChipsAndDenoms();
             document.getElementById('serviceModal').classList.add('open');
         }
 
@@ -2642,11 +2861,12 @@
 
             state.saldo -= total;
             const timeStr = new Date().toLocaleString('id-ID');
+            const provText = denom?.provider ? `[${denom.provider}] ` : '';
             const record = {
                 refId,
                 time: timeStr,
                 serviceName: service.name,
-                productLabel: denom?.label || service.name,
+                productLabel: `${provText}${denom?.label || service.name}`,
                 customerId,
                 amount: total,
                 status,
@@ -2689,7 +2909,7 @@
             document.getElementById('modalTrxForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 if (!activeModalService) return;
-                const denom = activeModalService.denoms[activeModalDenomIndex] || activeModalService.denoms[0];
+                const denom = activeModalSelectedDenom || activeModalService.denoms[0];
                 const customerId = document.getElementById('modalCustomerId').value.trim();
                 const amount = Number(document.getElementById('modalAmount').value) || 0;
                 await executeTransaction({
@@ -2705,7 +2925,7 @@
 
             document.getElementById('btnModalInquiry').addEventListener('click', async () => {
                 if (!activeModalService) return;
-                const denom = activeModalService.denoms[activeModalDenomIndex] || activeModalService.denoms[0];
+                const denom = activeModalSelectedDenom || activeModalService.denoms[0];
                 const customerId = document.getElementById('modalCustomerId').value.trim();
                 await executeInquiry({
                     service: activeModalService,
@@ -2884,12 +3104,14 @@
             document.getElementById('quickServiceSelect').addEventListener('change', (e) => {
                 const item = findServiceById(e.target.value);
                 if (!item) return;
-                const denomSelect = document.getElementById('quickDenomSelect');
-                denomSelect.innerHTML = item.denoms
-                    .map((d, idx) => `<option value="${idx}">${d.label} (${formatIdr(d.price)})</option>`)
-                    .join('');
-                document.getElementById('quickAmountInput').value = item.denoms[0]?.price || 0;
+                const providerSelect = document.getElementById('quickProviderSelect');
+                const providers = getServiceProviders(item);
+                providerSelect.innerHTML = `<option value="all">Semua Provider</option>` +
+                    providers.map((p) => `<option value="${escapeHtmlText(p)}">${escapeHtmlText(p)}</option>`).join('');
+                refreshQuickDenomOptions();
             });
+
+            document.getElementById('quickProviderSelect').addEventListener('change', refreshQuickDenomOptions);
 
             document.getElementById('quickDenomSelect').addEventListener('change', (e) => {
                 const item = findServiceById(document.getElementById('quickServiceSelect').value);
@@ -2986,7 +3208,7 @@
                     const importMode = document.getElementById('importModeSelect').value;
 
                     try {
-                        feedbackEl.textContent = 'Membaca & memetakan produk dari file pricelist...';
+                        feedbackEl.textContent = 'Membaca & memisahkan produk per provider...';
                         feedbackEl.classList.remove('error');
 
                         const { importedCount, skippedInactive } = await handlePricelistFileImport(file, margin, importMode);
@@ -3001,7 +3223,7 @@
                         renderServiceSections();
                         renderManageCatalogTable();
 
-                        feedbackEl.textContent = `Berhasil mengimpor ${importedCount} produk IAK dengan margin +${formatIdr(margin)}${skippedInactive > 0 ? ` (${skippedInactive} produk nonaktif dilewati)` : ''}!`;
+                        feedbackEl.textContent = `Berhasil mengimpor ${importedCount} produk IAK (terpisah per provider) dengan margin +${formatIdr(margin)}${skippedInactive > 0 ? ` (${skippedInactive} produk nonaktif dilewati)` : ''}!`;
                         feedbackEl.classList.remove('error');
                         importPricelistForm.reset();
                         document.getElementById('importMarginInput').value = margin;
@@ -3015,12 +3237,13 @@
             document.getElementById('addDenomForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const serviceId = document.getElementById('newDenomService').value;
+                const provider = document.getElementById('newDenomProvider').value.trim() || 'Umum';
                 const sku = document.getElementById('newDenomSku').value.trim();
                 const label = document.getElementById('newDenomName').value.trim();
                 const price = Number(document.getElementById('newDenomPrice').value) || 0;
                 const target = findServiceById(serviceId);
                 if (!target || !sku || !label) return;
-                target.denoms.push({ sku, label, price });
+                target.denoms.push({ provider, sku, label, price });
                 saveState();
                 populateQuickFormSelectors();
                 renderManageCatalogTable();
@@ -3029,9 +3252,11 @@
 
             // Filter, Cari & Reset Pengaturan Produk & Daftar Harga
             const manageFilter = document.getElementById('manageServiceFilter');
+            const manageProviderFilter = document.getElementById('manageProviderFilter');
             const manageSearch = document.getElementById('manageSearchInput');
             const btnResetCatalog = document.getElementById('btnResetCatalog');
             if (manageFilter) manageFilter.addEventListener('change', renderManageCatalogTable);
+            if (manageProviderFilter) manageProviderFilter.addEventListener('change', renderManageCatalogTable);
             if (manageSearch) manageSearch.addEventListener('input', renderManageCatalogTable);
             if (btnResetCatalog) {
                 btnResetCatalog.addEventListener('click', () => {
