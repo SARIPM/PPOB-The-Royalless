@@ -780,6 +780,20 @@
             color: #ffffff;
         }
 
+        .provider-badge-info {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--mint-700);
+            background: var(--mint-100);
+            border: 1px solid var(--mint-200);
+            padding: 4px 10px;
+            border-radius: var(--radius-full);
+            margin-top: 4px;
+        }
+
         .provider-group-title {
             grid-column: 1 / -1;
             font-size: 0.72rem;
@@ -1092,20 +1106,21 @@
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="quickDenomSelect">Pilih Nominal / Produk</label>
-                    <select id="quickDenomSelect"></select>
-                </div>
-
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="quickCustomerInput">Nomor HP / ID Pelanggan</label>
                         <input type="text" id="quickCustomerInput" placeholder="Contoh: 081234567890 atau IDPEL" required />
+                        <div id="quickDetectedProvider" class="provider-badge-info hidden"></div>
                     </div>
                     <div class="form-group">
                         <label for="quickAmountInput">Nominal Bayar (Rp)</label>
                         <input type="number" id="quickAmountInput" min="0" required />
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="quickDenomSelect">Pilih Nominal / Produk</label>
+                    <select id="quickDenomSelect"></select>
                 </div>
 
                 <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -1270,7 +1285,7 @@
                 <div class="page-header" style="margin-bottom:10px;">
                     <div>
                         <h3 class="page-title" style="font-size:0.96rem;">Impor File Pricelist Harga IAK (.xlsx / .xls / .csv)</h3>
-                        <p class="page-subtitle">Produk game (seperti Farlight 84, FF, ML) tidak akan lagi tercampur ke Pulsa, dan setiap item dipisahkan per provider.</p>
+                        <p class="page-subtitle">Produk game (Farlight 84, FF, ML) &amp; eSIM tidak akan lagi menumpuk di Paket Internet, dan setiap item dipisahkan per provider.</p>
                     </div>
                 </div>
                 <form id="importPricelistForm" class="form-grid">
@@ -1393,15 +1408,19 @@
 
             <form id="modalTrxForm" class="form-grid">
                 <div class="form-group">
-                    <label>Filter Provider / Operator</label>
-                    <div class="provider-chips" id="modalProviderChips"></div>
-                    <label style="margin-top:4px;">Pilih Nominal / Paket</label>
-                    <div class="denom-grid" id="modalDenomGrid"></div>
+                    <label for="modalCustomerId" id="modalCustomerLabel">Nomor Tujuan / ID Pelanggan</label>
+                    <input type="text" id="modalCustomerId" placeholder="Ketik no HP (cth: 0812..., 0857..., 0817..., 0838...)" required />
+                    <div id="modalDetectedProvider" class="provider-badge-info hidden"></div>
                 </div>
 
                 <div class="form-group">
-                    <label for="modalCustomerId" id="modalCustomerLabel">Nomor Tujuan / ID Pelanggan</label>
-                    <input type="text" id="modalCustomerId" placeholder="Masukkan nomor tujuan atau ID pelanggan" required />
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                        <label style="margin:0;">Provider / Operator</label>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnToggleAllProviders" style="padding:3px 8px; font-size:0.7rem;">Tampilkan Semua</button>
+                    </div>
+                    <div class="provider-chips" id="modalProviderChips"></div>
+                    <label style="margin-top:4px;">Pilih Nominal / Paket</label>
+                    <div class="denom-grid" id="modalDenomGrid"></div>
                 </div>
 
                 <div class="form-group">
@@ -1539,7 +1558,21 @@
          * DATA LAYANAN PPOB THE ROYALLESS (TERPISAH BERDASARKAN PROVIDER)
          * =====================================================================
          */
-        const STORAGE_KEY = 'royalless_ppob_green_v2';
+        const STORAGE_KEY = 'royalless_ppob_green_v3';
+
+        const PHONE_SERVICE_IDS = new Set([
+            'pulsa',
+            'paket-internet',
+            'paket-telp',
+            'paket-sms',
+            'masa-aktif',
+            'info-kartu',
+            'reedem-voucher',
+            'voucher-internet',
+            'aktivasi-voucher',
+            'inject-kartu-perdana',
+            'tagihan-seluler'
+        ]);
 
         const SERVICE_SECTIONS = [
             {
@@ -1549,6 +1582,7 @@
                     { id: 'pulsa', name: 'Pulsa', kind: 'prepaid', icon: 'phone', denoms: [
                         { provider: 'Telkomsel', sku: 'PULSA5', label: 'Pulsa 5.000', price: 6800 },
                         { provider: 'Telkomsel', sku: 'PULSA10', label: 'Pulsa 10.000', price: 11800 },
+                        { provider: 'by.U', sku: 'BYU5', label: 'Pulsa by.U 5.000', price: 6700 },
                         { provider: 'Indosat', sku: 'ISAT5', label: 'Pulsa 5.000', price: 6500 },
                         { provider: 'XL', sku: 'XL5', label: 'Pulsa 5.000', price: 6600 },
                         { provider: 'Axis', sku: 'AXIS5', label: 'Pulsa 5.000', price: 6400 },
@@ -1557,9 +1591,12 @@
                     ]},
                     { id: 'paket-internet', name: 'Paket Internet', kind: 'prepaid', icon: 'wifi', denoms: [
                         { provider: 'Telkomsel', sku: 'DATA2GB', label: 'Internet 2GB / 3 Hari', price: 14500 },
+                        { provider: 'by.U', sku: 'BYUDATA3GB', label: 'by.U 3GB / 30 Hari', price: 19500 },
                         { provider: 'Indosat', sku: 'IDDATA3GB', label: 'Freedom 3GB / 30 Hari', price: 22000 },
                         { provider: 'XL', sku: 'XLDATA5GB', label: 'Xtra Combo 5GB', price: 32000 },
-                        { provider: 'Axis', sku: 'AXISDATA4GB', label: 'Bronet 4GB / 30 Hari', price: 24000 }
+                        { provider: 'Axis', sku: 'AXISDATA4GB', label: 'Bronet 4GB / 30 Hari', price: 24000 },
+                        { provider: 'Tri', sku: 'TRIDATA3GB', label: 'Happy 3GB / 30 Hari', price: 18000 },
+                        { provider: 'Smartfren', sku: 'SFDATA4GB', label: 'Kuota 4GB / 30 Hari', price: 21000 }
                     ]},
                     { id: 'paket-telp', name: 'Paket Telp', kind: 'prepaid', icon: 'call', denoms: [
                         { provider: 'Telkomsel', sku: 'TELP100', label: 'Nelpon 100 Menit', price: 16000 },
@@ -1653,7 +1690,9 @@
                         { provider: 'TV Berbayar', sku: 'TVPAY', label: 'Tagihan TV Berbayar', price: 2500 }
                     ]},
                     { id: 'tagihan-seluler', name: 'Tagihan Seluler', kind: 'postpaid', billCode: 'HPPOSTPAID', icon: 'phone', denoms: [
-                        { provider: 'Pascabayar', sku: 'HPPOSTPAID', label: 'Tagihan Pascabayar Seluler', price: 2500 }
+                        { provider: 'Telkomsel', sku: 'HALO', label: 'Tagihan Telkomsel Halo', price: 2500 },
+                        { provider: 'Indosat', sku: 'MATRIX', label: 'Tagihan Indosat Matrix', price: 2500 },
+                        { provider: 'XL', sku: 'XPLOR', label: 'Tagihan XL Prioritas', price: 2500 }
                     ]},
                     { id: 'cicilan-finance', name: 'Cicilan Finance', kind: 'postpaid', billCode: 'MULTIFINANCE', icon: 'finance', denoms: [
                         { provider: 'Multifinance', sku: 'MULTIFINANCE', label: 'Angsuran Multifinance', price: 3500 }
@@ -1765,51 +1804,17 @@
             history: [],
             notes: [],
             kolektif: [
-                {
-                    id: 'kol-1',
-                    name: 'Bu Siti (RT 02)',
-                    serviceId: 'pln-tagihan',
-                    serviceName: 'PLN',
-                    customerId: '539711306022',
-                    note: 'Bayar tiap tgl 15',
-                    lastAmount: 0,
-                    lastStatus: 'BELUM CEK'
-                },
-                {
-                    id: 'kol-2',
-                    name: 'Pak Budi (Warung)',
-                    serviceId: 'bpjs',
-                    serviceName: 'BPJS',
-                    customerId: '0001234567890',
-                    note: 'BPJS Keluarga',
-                    lastAmount: 0,
-                    lastStatus: 'BELUM CEK'
-                },
-                {
-                    id: 'kol-3',
-                    name: 'Bu Rina',
-                    serviceId: 'pdam',
-                    serviceName: 'PDAM',
-                    customerId: '1029384756',
-                    note: 'Tagihan air bulanan',
-                    lastAmount: 0,
-                    lastStatus: 'BELUM CEK'
-                },
-                {
-                    id: 'kol-4',
-                    name: 'Mas Andi (Konter)',
-                    serviceId: 'telkom-indihome',
-                    serviceName: 'Telkom / Indihome',
-                    customerId: '122334455667',
-                    note: 'Internet toko',
-                    lastAmount: 0,
-                    lastStatus: 'BELUM CEK'
-                }
+                { id: 'kol-1', name: 'Bu Siti (RT 02)', serviceId: 'pln-tagihan', serviceName: 'PLN', customerId: '539711306022', note: 'Bayar tiap tgl 15', lastAmount: 0, lastStatus: 'BELUM CEK' },
+                { id: 'kol-2', name: 'Pak Budi (Warung)', serviceId: 'bpjs', serviceName: 'BPJS', customerId: '0001234567890', note: 'BPJS Keluarga', lastAmount: 0, lastStatus: 'BELUM CEK' },
+                { id: 'kol-3', name: 'Bu Rina', serviceId: 'pdam', serviceName: 'PDAM', customerId: '1029384756', note: 'Tagihan air bulanan', lastAmount: 0, lastStatus: 'BELUM CEK' },
+                { id: 'kol-4', name: 'Mas Andi (Konter)', serviceId: 'telkom-indihome', serviceName: 'Telkom / Indihome', customerId: '122334455667', note: 'Internet toko', lastAmount: 0, lastStatus: 'BELUM CEK' }
             ]
         };
 
         let activeModalService = null;
         let activeModalProvider = 'all';
+        let activeModalDetectedProvider = '';
+        let activeModalShowAllProviders = false;
         let activeModalSelectedDenom = null;
 
         function formatIdr(value) {
@@ -1828,20 +1833,59 @@
             return 'Selamat malam!';
         }
 
+        /**
+         * Deteksi otomatis provider/operator Indonesia dari nomor HP.
+         */
+        function detectProviderFromPhone(rawPhone) {
+            let digits = String(rawPhone || '').replace(/[^\d]/g, '');
+            if (digits.startsWith('62')) digits = '0' + digits.slice(2);
+            if (digits.length < 4) return '';
+
+            const p4 = digits.slice(0, 4);
+            const p3 = digits.slice(0, 3);
+
+            // by.U (prefix umum Telkomsel 0851 / 0852 / 0853, tetap kita arahkan ke Telkomsel jika ada)
+            const telkomsel = new Set(['0811','0812','0813','0821','0822','0823','0851','0852','0853']);
+            const indosat   = new Set(['0814','0815','0816','0855','0856','0857','0858']);
+            const xl        = new Set(['0817','0818','0819','0859','0877','0878']);
+            const axis      = new Set(['0831','0832','0833','0838']);
+            const tri       = new Set(['0895','0896','0897','0898','0899']);
+            const smartfren = new Set(['0881','0882','0883','0884','0885','0886','0887','0888','0889']);
+
+            if (telkomsel.has(p4)) return 'Telkomsel';
+            if (indosat.has(p4)) return 'Indosat';
+            if (xl.has(p4)) return 'XL';
+            if (axis.has(p4)) return 'Axis';
+            if (tri.has(p4)) return 'Tri';
+            if (smartfren.has(p4)) return 'Smartfren';
+
+            if (p3 === '081' || p3 === '082') return 'Telkomsel';
+            if (p3 === '085') return 'Indosat';
+            if (p3 === '087') return 'XL';
+            if (p3 === '083') return 'Axis';
+            if (p3 === '089') return 'Tri';
+            if (p3 === '088') return 'Smartfren';
+
+            return '';
+        }
+
         function normalizeProviderName(provider, label, sku) {
             const raw = String(provider || '').trim();
             const joined = `${raw} ${label || ''} ${sku || ''}`.toLowerCase();
+
+            if (joined.includes('by.u') || joined.includes('byu')) return 'by.U';
             if (joined.includes('farlight')) return 'Farlight 84';
-            if (joined.includes('free fire') || joined.includes('freefire') || joined.includes('ff')) return 'Free Fire';
+            if (joined.includes('free fire') || joined.includes('freefire')) return 'Free Fire';
             if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'Mobile Legends';
             if (joined.includes('pubg')) return 'PUBG Mobile';
             if (joined.includes('genshin')) return 'Genshin Impact';
             if (joined.includes('telkomsel') || joined.includes('simpati') || joined.includes('halo')) return 'Telkomsel';
-            if (joined.includes('indosat') || joined.includes('im3') || joined.includes('mentari')) return 'Indosat';
-            if (joined.includes('xl')) return 'XL';
+            if (joined.includes('indosat') || joined.includes('im3') || joined.includes('mentari') || joined.includes('matrix')) return 'Indosat';
+            if (joined.includes('xl') || joined.includes('xplor')) return 'XL';
             if (joined.includes('axis')) return 'Axis';
             if (joined.includes('tri') || joined.includes('3 ')) return 'Tri';
             if (joined.includes('smartfren')) return 'Smartfren';
+
             return raw || 'Umum';
         }
 
@@ -2145,10 +2189,16 @@
             return Array.from(set);
         }
 
+        function matchesDetectedProvider(provName, detectedProv) {
+            if (!detectedProv) return true;
+            if (provName === detectedProv) return true;
+            if (detectedProv === 'Telkomsel' && provName === 'by.U') return true;
+            return false;
+        }
+
         function populateQuickFormSelectors() {
             const serviceSelect = document.getElementById('quickServiceSelect');
             const providerSelect = document.getElementById('quickProviderSelect');
-            const denomSelect = document.getElementById('quickDenomSelect');
             const newDenomSelect = document.getElementById('newDenomService');
             const manageFilter = document.getElementById('manageServiceFilter');
             const manageProviderFilter = document.getElementById('manageProviderFilter');
@@ -2188,12 +2238,48 @@
 
             if (currentVal) serviceSelect.value = currentVal;
 
-            const selectedItem = findServiceById(serviceSelect.value) || allItems[0];
-            if (!selectedItem) return;
+            syncQuickProviderAndDenoms();
+        }
 
-            const providers = getServiceProviders(selectedItem);
-            providerSelect.innerHTML = `<option value="all">Semua Provider</option>` +
-                providers.map((p) => `<option value="${escapeHtmlText(p)}">${escapeHtmlText(p)}</option>`).join('');
+        function syncQuickProviderAndDenoms() {
+            const service = findServiceById(document.getElementById('quickServiceSelect').value);
+            const providerSelect = document.getElementById('quickProviderSelect');
+            const customerVal = document.getElementById('quickCustomerInput').value;
+            const badgeEl = document.getElementById('quickDetectedProvider');
+            if (!service) return;
+
+            const providers = getServiceProviders(service);
+            let detected = '';
+
+            if (PHONE_SERVICE_IDS.has(service.id)) {
+                detected = detectProviderFromPhone(customerVal);
+                if (detected) {
+                    badgeEl.textContent = `Provider terdeteksi: ${detected}`;
+                    badgeEl.classList.remove('hidden');
+                } else {
+                    badgeEl.classList.add('hidden');
+                }
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+
+            const visibleProviders = detected
+                ? providers.filter((p) => matchesDetectedProvider(p, detected))
+                : providers;
+
+            const listToShow = visibleProviders.length > 0 ? visibleProviders : providers;
+            const prevProv = providerSelect.value;
+
+            providerSelect.innerHTML = (detected ? '' : `<option value="all">Semua Provider</option>`) +
+                listToShow.map((p) => `<option value="${escapeHtmlText(p)}">${escapeHtmlText(p)}</option>`).join('');
+
+            if (detected) {
+                providerSelect.value = listToShow[0] || 'all';
+            } else if (listToShow.includes(prevProv)) {
+                providerSelect.value = prevProv;
+            } else {
+                providerSelect.value = 'all';
+            }
 
             refreshQuickDenomOptions();
         }
@@ -2201,12 +2287,18 @@
         function refreshQuickDenomOptions() {
             const service = findServiceById(document.getElementById('quickServiceSelect').value);
             const provider = document.getElementById('quickProviderSelect').value || 'all';
+            const customerVal = document.getElementById('quickCustomerInput').value;
+            const detected = PHONE_SERVICE_IDS.has(service?.id) ? detectProviderFromPhone(customerVal) : '';
             const denomSelect = document.getElementById('quickDenomSelect');
             if (!service) return;
 
             const entries = service.denoms
                 .map((d, idx) => ({ d, idx, prov: normalizeProviderName(d.provider, d.label, d.sku) }))
-                .filter((e) => provider === 'all' || e.prov === provider);
+                .filter((e) => {
+                    if (provider !== 'all') return e.prov === provider;
+                    if (detected) return matchesDetectedProvider(e.prov, detected);
+                    return true;
+                });
 
             if (entries.length === 0) {
                 denomSelect.innerHTML = `<option value="">Tidak ada produk</option>`;
@@ -2326,13 +2418,15 @@
         function mapIakRowToServiceId(typeText, operatorText, descText, codeText) {
             const joined = `${typeText} ${operatorText} ${descText} ${codeText}`.toLowerCase();
 
-            // Game & Hiburan (diprioritaskan agar tidak tercampur ke Pulsa!)
+            // Game & Hiburan (diprioritaskan agar tidak tercampur ke Pulsa/Internet!)
             if (joined.includes('free fire') || joined.includes('freefire') || joined.includes('diamond ff')) return 'free-fire';
             if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'mobile-legend';
             if (
                 joined.includes('farlight') || joined.includes('pubg') || joined.includes('genshin')
                 || joined.includes('valorant') || joined.includes('roblox') || joined.includes('steam')
-                || joined.includes('voucher game') || joined.includes('uc ') || joined.includes('diamonds')
+                || joined.includes('eggy party') || joined.includes('racing master') || joined.includes('life makeover')
+                || joined.includes('zenless') || joined.includes('growtopia') || joined.includes('voucher game')
+                || joined.includes('uc ') || joined.includes('diamonds') || joined.includes('esim')
             ) {
                 return 'game-lainnya';
             }
@@ -2669,9 +2763,44 @@
             const item = activeModalService;
             if (!item) return;
 
-            const providers = getServiceProviders(item);
+            const isPhoneService = PHONE_SERVICE_IDS.has(item.id);
+            const detected = isPhoneService ? activeModalDetectedProvider : '';
+            const badgeEl = document.getElementById('modalDetectedProvider');
+            const toggleAllBtn = document.getElementById('btnToggleAllProviders');
+
+            if (detected) {
+                badgeEl.textContent = `Provider terdeteksi: ${detected}`;
+                badgeEl.classList.remove('hidden');
+                toggleAllBtn.classList.remove('hidden');
+                toggleAllBtn.textContent = activeModalShowAllProviders ? 'Hanya Provider Ini' : 'Tampilkan Semua';
+            } else {
+                badgeEl.classList.add('hidden');
+                toggleAllBtn.classList.add('hidden');
+            }
+
+            const allDenoms = (Array.isArray(item.denoms) && item.denoms.length > 0
+                ? item.denoms
+                : [{ provider: 'Umum', sku: item.id.toUpperCase(), label: item.name, price: 0 }])
+                .map((d) => ({ ...d, provider: normalizeProviderName(d.provider, d.label, d.sku) }));
+
+            const providers = Array.from(new Set(allDenoms.map((d) => d.provider)));
+
+            // Jika nomor HP sudah terdeteksi dan user belum menekan "Tampilkan Semua", sembunyikan provider lain
+            let visibleProviders = providers;
+            if (detected && !activeModalShowAllProviders) {
+                const matched = providers.filter((p) => matchesDetectedProvider(p, detected));
+                if (matched.length > 0) {
+                    visibleProviders = matched;
+                }
+            }
+
             const chipsContainer = document.getElementById('modalProviderChips');
-            const chipList = ['all', ...providers];
+            const showAllChip = !detected || activeModalShowAllProviders;
+            const chipList = showAllChip ? ['all', ...visibleProviders] : visibleProviders;
+
+            if (activeModalProvider !== 'all' && !visibleProviders.includes(activeModalProvider)) {
+                activeModalProvider = 'all';
+            }
 
             chipsContainer.innerHTML = chipList.map((prov) => {
                 const label = prov === 'all' ? 'Semua Provider' : prov;
@@ -2686,12 +2815,14 @@
                 });
             });
 
-            const denoms = (Array.isArray(item.denoms) && item.denoms.length > 0
-                ? item.denoms
-                : [{ provider: 'Umum', sku: item.id.toUpperCase(), label: item.name, price: 0 }])
-                .map((d) => ({ ...d, provider: normalizeProviderName(d.provider, d.label, d.sku) }));
-
-            const filtered = denoms.filter((d) => activeModalProvider === 'all' || d.provider === activeModalProvider);
+            const filtered = allDenoms.filter((d) => {
+                if (activeModalProvider !== 'all') return d.provider === activeModalProvider;
+                if (detected && !activeModalShowAllProviders) {
+                    const hasMatch = allDenoms.some((x) => matchesDetectedProvider(x.provider, detected));
+                    return hasMatch ? matchesDetectedProvider(d.provider, detected) : true;
+                }
+                return true;
+            });
 
             const denomGrid = document.getElementById('modalDenomGrid');
             if (filtered.length === 0) {
@@ -2699,7 +2830,6 @@
                 return;
             }
 
-            // Kelompokkan berdasarkan provider agar selalu terpisah rapi
             const grouped = new Map();
             filtered.forEach((d) => {
                 if (!grouped.has(d.provider)) grouped.set(d.provider, []);
@@ -2745,6 +2875,8 @@
         function openServiceModal(item) {
             activeModalService = item;
             activeModalProvider = 'all';
+            activeModalDetectedProvider = '';
+            activeModalShowAllProviders = false;
             activeModalSelectedDenom = null;
 
             document.getElementById('serviceModalTitle').textContent = item.name;
@@ -2762,6 +2894,7 @@
 
             renderModalProviderChipsAndDenoms();
             document.getElementById('serviceModal').classList.add('open');
+            document.getElementById('modalCustomerId').focus();
         }
 
         async function executeInquiry({ service, denom, customerId, feedbackEl, amountInputEl }) {
@@ -2899,6 +3032,26 @@
                 state.searchQuery = e.target.value;
                 saveState();
                 renderServiceSections();
+            });
+
+            // Auto-deteksi provider saat no HP diketik di Modal Layanan
+            document.getElementById('modalCustomerId').addEventListener('input', (e) => {
+                if (!activeModalService || !PHONE_SERVICE_IDS.has(activeModalService.id)) return;
+                const detected = detectProviderFromPhone(e.target.value);
+                if (detected !== activeModalDetectedProvider) {
+                    activeModalDetectedProvider = detected;
+                    activeModalProvider = 'all';
+                    activeModalShowAllProviders = false;
+                    activeModalSelectedDenom = null;
+                    renderModalProviderChipsAndDenoms();
+                }
+            });
+
+            document.getElementById('btnToggleAllProviders').addEventListener('click', () => {
+                activeModalShowAllProviders = !activeModalShowAllProviders;
+                activeModalProvider = 'all';
+                activeModalSelectedDenom = null;
+                renderModalProviderChipsAndDenoms();
             });
 
             // Modal Layanan
@@ -3100,17 +3253,9 @@
                 utilFeedback.classList.remove('error');
             });
 
-            // Tab Transaksi Cepat
-            document.getElementById('quickServiceSelect').addEventListener('change', (e) => {
-                const item = findServiceById(e.target.value);
-                if (!item) return;
-                const providerSelect = document.getElementById('quickProviderSelect');
-                const providers = getServiceProviders(item);
-                providerSelect.innerHTML = `<option value="all">Semua Provider</option>` +
-                    providers.map((p) => `<option value="${escapeHtmlText(p)}">${escapeHtmlText(p)}</option>`).join('');
-                refreshQuickDenomOptions();
-            });
-
+            // Tab Transaksi Cepat + Auto-deteksi provider saat input no HP
+            document.getElementById('quickServiceSelect').addEventListener('change', syncQuickProviderAndDenoms);
+            document.getElementById('quickCustomerInput').addEventListener('input', syncQuickProviderAndDenoms);
             document.getElementById('quickProviderSelect').addEventListener('change', refreshQuickDenomOptions);
 
             document.getElementById('quickDenomSelect').addEventListener('change', (e) => {
