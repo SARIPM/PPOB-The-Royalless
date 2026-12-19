@@ -977,35 +977,57 @@
     </nav>
 
     <script>
-        const STORAGE_KEY = 'royalless_ppob_state_v3';
+        const STORAGE_KEY = 'royalless_ppob_state_v4';
 
         const SERVICES = [
+            // Isi Ulang Sehari-hari
             { id: 'pulsa', name: 'Pulsa', category: 'Isi Ulang Sehari-hari', icon: '📱', placeholder: '083147162626', type: 'prepaid' },
             { id: 'data', name: 'Paket Internet', category: 'Isi Ulang Sehari-hari', icon: '🌐', placeholder: '083147162626', type: 'prepaid' },
+            { id: 'telp', name: 'Paket Telp', category: 'Isi Ulang Sehari-hari', icon: '📞', placeholder: '083147162626', type: 'prepaid' },
+            { id: 'sms', name: 'Paket SMS', category: 'Isi Ulang Sehari-hari', icon: '💬', placeholder: '083147162626', type: 'prepaid' },
             { id: 'pln_token', name: 'Token PLN', category: 'Isi Ulang Sehari-hari', icon: '⚡', placeholder: '14234567890', type: 'prepaid' },
-            { id: 'ewallet', name: 'E-Wallet', category: 'Isi Ulang Sehari-hari', icon: '👛', placeholder: '081234567890', type: 'prepaid' },
+            { id: 'masa_aktif', name: 'Masa Aktif', category: 'Isi Ulang Sehari-hari', icon: '⏳', placeholder: '083147162626', type: 'prepaid' },
+
+            // E-Wallet & Keuangan (Dipisah per provider agar cepat dipilih)
+            { id: 'dana', name: 'DANA', category: 'E-Wallet & Keuangan', icon: '💙', placeholder: '081234567890', type: 'prepaid' },
+            { id: 'gopay', name: 'GoPay', category: 'E-Wallet & Keuangan', icon: '💚', placeholder: '081234567890', type: 'prepaid' },
+            { id: 'ovo', name: 'OVO', category: 'E-Wallet & Keuangan', icon: '💜', placeholder: '081234567890', type: 'prepaid' },
+            { id: 'shopeepay', name: 'ShopeePay', category: 'E-Wallet & Keuangan', icon: '🧡', placeholder: '081234567890', type: 'prepaid' },
+            { id: 'linkaja', name: 'LinkAja', category: 'E-Wallet & Keuangan', icon: '❤️', placeholder: '081234567890', type: 'prepaid' },
+            { id: 'emoney', name: 'E-Money / E-Toll', category: 'E-Wallet & Keuangan', icon: '💳', placeholder: 'Nomor Kartu E-Toll', type: 'prepaid' },
+
+            // Voucher & Hiburan
             { id: 'voucher', name: 'Voucher Data', category: 'Voucher & Hiburan', icon: '🎟️', placeholder: '083147162626', type: 'prepaid' },
-            { id: 'game', name: 'Voucher Game', category: 'Voucher & Hiburan', icon: '🎮', placeholder: 'ID Game / Server', type: 'prepaid' },
+            { id: 'game_ml', name: 'Mobile Legends', category: 'Voucher & Hiburan', icon: '⚔️', placeholder: 'UserID + ZoneID', type: 'prepaid' },
+            { id: 'game_ff', name: 'Free Fire', category: 'Voucher & Hiburan', icon: '🔥', placeholder: 'Player ID Free Fire', type: 'prepaid' },
+            { id: 'game_pubg', name: 'PUBG Mobile', category: 'Voucher & Hiburan', icon: '🎯', placeholder: 'ID Karakter PUBG', type: 'prepaid' },
+
+            // Tagihan Bulanan
             { id: 'pln_pasca', name: 'PLN Pascabayar', category: 'Tagihan Bulanan', icon: '🏢', placeholder: '538712345678', type: 'postpaid', billCode: 'PLNPOSTPAID' },
             { id: 'bpjs', name: 'BPJS Kesehatan', category: 'Tagihan Bulanan', icon: '🏥', placeholder: '0001234567890', type: 'postpaid', billCode: 'BPJS' },
             { id: 'pdam', name: 'PDAM', category: 'Tagihan Bulanan', icon: '💧', placeholder: 'Nomor Pelanggan PDAM', type: 'postpaid', billCode: 'PDAM' },
             { id: 'internet_tv', name: 'Internet & TV', category: 'Tagihan Bulanan', icon: '📡', placeholder: 'Nomor IndiHome / Biznet', type: 'postpaid', billCode: 'SPEEDY' }
         ];
 
-        // Katalog bawaan lengkap per operator sehingga filter provider langsung bekerja akurat
+        // Katalog bawaan terpisah per layanan & operator sehingga cepat dipilih dan otomatis terfilter nomor tujuan
         const DEFAULT_CATALOG = {
             pulsa: [
                 { name: 'Axis Pulsa 5.000', sku: 'haxis5000', price: 6800, provider: 'axis' },
                 { name: 'Axis Pulsa 10.000', sku: 'haxis10000', price: 11800, provider: 'axis' },
                 { name: 'Axis Pulsa 25.000', sku: 'haxis25000', price: 26500, provider: 'axis' },
+                { name: 'Axis Pulsa 50.000', sku: 'haxis50000', price: 51200, provider: 'axis' },
                 { name: 'XL Pulsa 5.000', sku: 'hxl5000', price: 6800, provider: 'xl' },
                 { name: 'XL Pulsa 10.000', sku: 'hxl10000', price: 11800, provider: 'xl' },
+                { name: 'XL Pulsa 25.000', sku: 'hxl25000', price: 26500, provider: 'xl' },
                 { name: 'Telkomsel Pulsa 5.000', sku: 'hs5000', price: 6800, provider: 'telkomsel' },
                 { name: 'Telkomsel Pulsa 10.000', sku: 'hs10000', price: 11800, provider: 'telkomsel' },
+                { name: 'Telkomsel Pulsa 20.000', sku: 'hs20000', price: 21500, provider: 'telkomsel' },
                 { name: 'Indosat Pulsa 5.000', sku: 'hi5000', price: 6800, provider: 'indosat' },
                 { name: 'Indosat Pulsa 10.000', sku: 'hi10000', price: 11800, provider: 'indosat' },
                 { name: 'Tri Pulsa 5.000', sku: 'htri5000', price: 6800, provider: 'tri' },
-                { name: 'Smartfren Pulsa 5.000', sku: 'hsf5000', price: 6800, provider: 'smartfren' }
+                { name: 'Tri Pulsa 10.000', sku: 'htri10000', price: 11800, provider: 'tri' },
+                { name: 'Smartfren Pulsa 5.000', sku: 'hsf5000', price: 6800, provider: 'smartfren' },
+                { name: 'Smartfren Pulsa 10.000', sku: 'hsf10000', price: 11800, provider: 'smartfren' }
             ],
             data: [
                 { name: 'Axis Bronet 24 Jam 1GB 30Hr', sku: 'haxis1gb', price: 14500, provider: 'axis' },
@@ -1022,18 +1044,59 @@
                 { name: 'Tri Happy 3GB 30Hr', sku: 'htri3gb', price: 20500, provider: 'tri' },
                 { name: 'Smartfren Kuota Nonstop 6GB', sku: 'hsf6gb', price: 31000, provider: 'smartfren' }
             ],
+            telp: [
+                { name: 'Telkomsel Paket Telp All Operator', sku: 'hstelp', price: 15000, provider: 'telkomsel' },
+                { name: 'Indosat Paket Telp Unlimited', sku: 'hitelp', price: 14000, provider: 'indosat' },
+                { name: 'XL / Axis Paket Nelpon', sku: 'hxltelp', price: 13500, provider: 'axis' }
+            ],
+            sms: [
+                { name: 'Telkomsel Paket SMS', sku: 'hssms', price: 10000, provider: 'telkomsel' },
+                { name: 'Indosat Paket SMS', sku: 'hisms', price: 10000, provider: 'indosat' }
+            ],
             pln_token: [
                 { name: 'Token PLN 20.000', sku: 'hpln20000', price: 22500 },
                 { name: 'Token PLN 50.000', sku: 'hpln50000', price: 52500 },
                 { name: 'Token PLN 100.000', sku: 'hpln100000', price: 102500 },
                 { name: 'Token PLN 200.000', sku: 'hpln200000', price: 202500 }
             ],
-            ewallet: [
+            masa_aktif: [
+                { name: 'Masa Aktif Axis 30 Hari', sku: 'maxis30', price: 6500, provider: 'axis' },
+                { name: 'Masa Aktif XL 30 Hari', sku: 'mxl30', price: 6500, provider: 'xl' },
+                { name: 'Masa Aktif Telkomsel 30 Hari', sku: 'ms30', price: 16500, provider: 'telkomsel' },
+                { name: 'Masa Aktif Indosat 30 Hari', sku: 'mi30', price: 6500, provider: 'indosat' },
+                { name: 'Masa Aktif Tri 4 Bulan', sku: 'mtri120', price: 7500, provider: 'tri' }
+            ],
+            dana: [
+                { name: 'DANA 10.000', sku: 'hdana10000', price: 12000 },
                 { name: 'DANA 20.000', sku: 'hdana20000', price: 22000 },
                 { name: 'DANA 50.000', sku: 'hdana50000', price: 52000 },
+                { name: 'DANA 100.000', sku: 'hdana100000', price: 102000 }
+            ],
+            gopay: [
+                { name: 'GoPay 10.000', sku: 'hgopay10000', price: 12500 },
                 { name: 'GoPay 20.000', sku: 'hgopay20000', price: 22500 },
+                { name: 'GoPay 50.000', sku: 'hgopay50000', price: 52500 },
+                { name: 'GoPay 100.000', sku: 'hgopay100000', price: 102500 }
+            ],
+            ovo: [
                 { name: 'OVO 20.000', sku: 'hovo20000', price: 22500 },
-                { name: 'ShopeePay 20.000', sku: 'hshopeepay20000', price: 22000 }
+                { name: 'OVO 50.000', sku: 'hovo50000', price: 52500 },
+                { name: 'OVO 100.000', sku: 'hovo100000', price: 102500 }
+            ],
+            shopeepay: [
+                { name: 'ShopeePay 10.000', sku: 'hshopeepay10000', price: 12000 },
+                { name: 'ShopeePay 20.000', sku: 'hshopeepay20000', price: 22000 },
+                { name: 'ShopeePay 50.000', sku: 'hshopeepay50000', price: 52000 },
+                { name: 'ShopeePay 100.000', sku: 'hshopeepay100000', price: 102000 }
+            ],
+            linkaja: [
+                { name: 'LinkAja 20.000', sku: 'hlinkaja20000', price: 22000 },
+                { name: 'LinkAja 50.000', sku: 'hlinkaja50000', price: 52000 }
+            ],
+            emoney: [
+                { name: 'Mandiri E-Money 25.000', sku: 'hmandiri25000', price: 27500 },
+                { name: 'Mandiri E-Money 50.000', sku: 'hmandiri50000', price: 52500 },
+                { name: 'BRI Brizzi 25.000', sku: 'hbrizzi25000', price: 27500 }
             ],
             voucher: [
                 { name: 'Voucher Axis AIGO 2GB 30Hr', sku: 'vaxis2gb', price: 21500, provider: 'axis' },
@@ -1041,9 +1104,17 @@
                 { name: 'Voucher XL 3GB 30Hr', sku: 'vxl3gb', price: 29000, provider: 'xl' },
                 { name: 'Voucher Tri 3GB', sku: 'vtri3gb', price: 19500, provider: 'tri' }
             ],
-            game: [
+            game_ml: [
                 { name: 'Mobile Legends 86 Diamonds', sku: 'ml86', price: 24000 },
+                { name: 'Mobile Legends 172 Diamonds', sku: 'ml172', price: 46000 }
+            ],
+            game_ff: [
+                { name: 'Free Fire 70 Diamonds', sku: 'ff70', price: 11500 },
                 { name: 'Free Fire 140 Diamonds', sku: 'ff140', price: 21000 }
+            ],
+            game_pubg: [
+                { name: 'PUBG Mobile 60 UC', sku: 'pubg60', price: 16500 },
+                { name: 'PUBG Mobile 325 UC', sku: 'pubg325', price: 79000 }
             ],
             pln_pasca: [{ name: 'Bayar Tagihan PLN Pascabayar', sku: 'PLNPOSTPAID', price: 0 }],
             bpjs: [{ name: 'Bayar Iuran BPJS Kesehatan', sku: 'BPJS', price: 0 }],
@@ -1134,7 +1205,7 @@
 
         // Menyaring daftar paket data/pulsa/voucher agar hanya muncul produk provider tujuan
         function filterItemsByDetectedOperator(serviceId, items, customerId) {
-            if (!['data', 'pulsa', 'voucher'].includes(serviceId)) return items;
+            if (!['data', 'pulsa', 'voucher', 'telp', 'sms', 'masa_aktif'].includes(serviceId)) return items;
             const op = detectOperatorByPhone(customerId);
             if (!op) return items;
 
@@ -1415,7 +1486,7 @@
             const filteredItems = filterItemsByDetectedOperator(serviceId, items, customerVal);
             const badgeEl = document.getElementById('modalDetectedOperatorInfo');
 
-            if (['data', 'pulsa', 'voucher'].includes(serviceId) && detectedOp) {
+            if (['data', 'pulsa', 'voucher', 'telp', 'sms', 'masa_aktif'].includes(serviceId) && detectedOp) {
                 badgeEl.textContent = `Provider terdeteksi: ${detectedOp.label} (${filteredItems.length} paket khusus ${detectedOp.label} ditampilkan)`;
                 badgeEl.style.display = 'block';
             } else {
@@ -1628,7 +1699,7 @@
                 const detectedOp = detectOperatorByPhone(customerInput.value);
                 const items = filterItemsByDetectedOperator(serviceSel.value, rawItems, customerInput.value);
 
-                if (['data', 'pulsa', 'voucher'].includes(serviceSel.value) && detectedOp) {
+                if (['data', 'pulsa', 'voucher', 'telp', 'sms', 'masa_aktif'].includes(serviceSel.value) && detectedOp) {
                     badgeEl.textContent = `Provider terdeteksi: ${detectedOp.label} (${items.length} paket ditampilkan)`;
                     badgeEl.style.display = 'block';
                 } else {
@@ -1733,21 +1804,7 @@
                 });
             });
             tbody.innerHTML = rows.join('');
-
-            tbody.querySelectorAll('[data-del-sku]').forEach((btn) => {
-                btn.onclick = () => {
-                    const [srvId, idxStr] = btn.getAttribute('data-del-sku').split(':');
-                    const list = [...getServiceItems(srvId)];
-                    list.splice(Number(idxStr), 1);
-                    state.customCatalog[srvId] = list;
-                    saveState();
-                    renderManageCatalogTable();
-                    populateQuickSelectors();
-                };
-            });
-        }
-
-        // Impor Pricelist Excel IAK
+        // Impor Pricelist Excel IAK (otomatis dipisah ke layanan DANA, GoPay, OVO, ShopeePay, LinkAja, dll.)
         function importPricelistFile() {
             const fileInput = document.getElementById('pricelistFileInput');
             const margin = Number(document.getElementById('pricelistMarginInput').value || 0);
@@ -1766,7 +1823,11 @@
             reader.onload = (e) => {
                 try {
                     const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                    const imported = { pulsa: [], data: [], pln_token: [], ewallet: [], voucher: [], game: [] };
+                    const imported = {
+                        pulsa: [], data: [], telp: [], sms: [], pln_token: [], masa_aktif: [],
+                        dana: [], gopay: [], ovo: [], shopeepay: [], linkaja: [], emoney: [],
+                        voucher: [], game_ml: [], game_ff: [], game_pubg: []
+                    };
                     let count = 0;
 
                     wb.SheetNames.forEach((sheetName) => {
@@ -1788,9 +1849,19 @@
                             const combined = `${sheetName} ${name} ${sku}`.toLowerCase();
                             let targetCat = 'pulsa';
                             if (/pln|token/i.test(combined)) targetCat = 'pln_token';
-                            else if (/dana|ovo|gopay|shopee|linkaja|emoney|e-money/i.test(combined)) targetCat = 'ewallet';
+                            else if (/dana/i.test(combined)) targetCat = 'dana';
+                            else if (/gopay|go-pay/i.test(combined)) targetCat = 'gopay';
+                            else if (/\bovo\b/i.test(combined)) targetCat = 'ovo';
+                            else if (/shopee/i.test(combined)) targetCat = 'shopeepay';
+                            else if (/linkaja|link aja/i.test(combined)) targetCat = 'linkaja';
+                            else if (/emoney|e-money|brizzi|tapcash|flazz|etoll/i.test(combined)) targetCat = 'emoney';
+                            else if (/masa aktif/i.test(combined)) targetCat = 'masa_aktif';
+                            else if (/telp|nelpon|voice/i.test(combined)) targetCat = 'telp';
+                            else if (/\bsms\b/i.test(combined)) targetCat = 'sms';
                             else if (/voucher/i.test(combined)) targetCat = 'voucher';
-                            else if (/game|diamond|uc|free fire|mobile legend/i.test(combined)) targetCat = 'game';
+                            else if (/mobile legend|mlbb/i.test(combined)) targetCat = 'game_ml';
+                            else if (/free fire|\bff\b/i.test(combined)) targetCat = 'game_ff';
+                            else if (/pubg/i.test(combined)) targetCat = 'game_pubg';
                             else if (/data|internet|kuota|gb|mb|bronet|combo|freedom|happy/i.test(combined)) targetCat = 'data';
 
                             imported[targetCat].push({
