@@ -833,6 +833,85 @@
         }
 
         /* =====================================================================
+           PLN PASCABAYAR SEDERHANA (ID PELANGGAN, ADMIN PILIHAN, JUMLAH TAGIHAN)
+           ===================================================================== */
+        .pln-simple-box {
+            border: 1px solid var(--sky-200);
+            background: var(--sky-50);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .pln-admin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        @media (max-width: 480px) {
+            .pln-admin-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .pln-admin-option {
+            border: 1.5px solid var(--border-subtle);
+            background: #ffffff;
+            border-radius: var(--radius-sm);
+            padding: 9px 10px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .pln-admin-option:hover {
+            border-color: var(--mint-500);
+            background: var(--mint-50);
+        }
+
+        .pln-admin-option.active {
+            border-color: var(--mint-600);
+            background: var(--mint-100);
+            box-shadow: inset 0 0 0 1px var(--mint-600);
+        }
+
+        .pln-admin-name {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--sky-950);
+        }
+
+        .pln-admin-fee {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--mint-700);
+            margin-top: 2px;
+        }
+
+        .pln-summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            display: grid;
+            gap: 4px;
+        }
+
+        .pln-summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .pln-summary-row strong {
+            color: var(--sky-950);
+        }
+
+        /* =====================================================================
            MODAL TRANSAKSI & STRUK HIJAU + TOMBOL CETAK
            ===================================================================== */
         .modal-backdrop {
@@ -1459,7 +1538,7 @@
     </main>
 
     <!-- =====================================================================
-         MODAL TRANSAKSI LAYANAN
+         MODAL TRANSAKSI LAYANAN (DENGAN MODE SEDERHANA PLN PASCABAYAR)
          ===================================================================== -->
     <div id="serviceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="serviceModalTitle">
         <div class="modal-panel">
@@ -1468,6 +1547,49 @@
                 <button type="button" class="btn btn-outline btn-sm" id="btnCloseServiceModal">Tutup</button>
             </div>
 
+            <!-- TAMPILAN SEDERHANA KHUSUS PLN PASCABAYAR -->
+            <form id="plnSimpleForm" class="pln-simple-box hidden">
+                <div class="form-group">
+                    <label for="plnCustomerIdInput">ID Pelanggan</label>
+                    <input type="text" id="plnCustomerIdInput" placeholder="Contoh: 539711740208" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Admin Pilihan</label>
+                    <div class="pln-admin-grid" id="plnAdminOptions">
+                        <button type="button" class="pln-admin-option active" data-admin="2500" data-label="Admin Standar">
+                            <div class="pln-admin-name">Admin Standar</div>
+                            <div class="pln-admin-fee">Rp 2.500</div>
+                        </button>
+                        <button type="button" class="pln-admin-option" data-admin="3000" data-label="Admin Loket">
+                            <div class="pln-admin-name">Admin Loket</div>
+                            <div class="pln-admin-fee">Rp 3.000</div>
+                        </button>
+                        <button type="button" class="pln-admin-option" data-admin="3500" data-label="Admin Plus">
+                            <div class="pln-admin-name">Admin Plus</div>
+                            <div class="pln-admin-fee">Rp 3.500</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="plnBillAmountInput">Jumlah Tagihan</label>
+                    <input type="number" id="plnBillAmountInput" min="0" placeholder="Otomatis terisi saat Cek Tagihan / isi manual" required />
+                </div>
+
+                <div class="pln-summary-card" id="plnSummaryCard">
+                    <div class="pln-summary-row"><span>Pelanggan</span><strong id="plnCustomerNameText">-</strong></div>
+                    <div class="pln-summary-row"><span>Admin Pilihan</span><strong id="plnAdminSummaryText">Admin Standar (Rp 2.500)</strong></div>
+                    <div class="pln-summary-row"><span>Total Bayar</span><strong id="plnTotalPayText">Rp 2.500</strong></div>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button type="button" class="btn btn-soft" style="flex:1;" id="btnPlnCekTagihan">Cek Tagihan</button>
+                    <button type="submit" class="btn btn-primary" style="flex:1;" id="btnPlnBayarTagihan">Bayar Tagihan</button>
+                </div>
+            </form>
+
+            <!-- TAMPILAN STANDAR LAYANAN LAINNYA -->
             <form id="modalTrxForm" class="form-grid">
                 <div class="form-group">
                     <label for="modalCustomerId" id="modalCustomerLabel">Nomor Tujuan / ID Pelanggan</label>
@@ -1899,6 +2021,10 @@
         let activeModalDenomSearch = '';
         let isSyncingIakBalance = false;
 
+        // State khusus PLN Pascabayar sederhana
+        let plnSelectedAdmin = { fee: 2500, label: 'Admin Standar' };
+        let plnInquiryMeta = { customerName: '-', inquiryId: '' };
+
         function formatIdr(value) {
             return new Intl.NumberFormat('id-ID', {
                 style: 'currency',
@@ -1915,11 +2041,6 @@
             return 'Selamat malam!';
         }
 
-        /**
-         * Menentukan saldo aktif yang ditampilkan & dipakai untuk validasi transaksi.
-         * Saat mode LIVE API aktif dan useIakBalance true serta iakBalance tersedia,
-         * saldo IAK tampil sebagai saldo utama aplikasi.
-         */
         function isUsingIakBalance() {
             return state.mode === 'live' && Boolean(state.useIakBalance) && typeof state.iakBalance === 'number' && !Number.isNaN(state.iakBalance);
         }
@@ -1928,9 +2049,6 @@
             return isUsingIakBalance() ? Number(state.iakBalance) : (Number(state.saldo) || 0);
         }
 
-        /**
-         * Mengekstrak angka saldo dari berbagai format respons backend IAK.
-         */
         function extractIakBalanceFromPayload(payload) {
             if (!payload || typeof payload !== 'object') return null;
 
@@ -1998,9 +2116,6 @@
             }
         }
 
-        /**
-         * Deteksi otomatis provider/operator Indonesia dari nomor HP.
-         */
         function detectProviderFromPhone(rawPhone) {
             let digits = String(rawPhone || '').replace(/[^\d]/g, '');
             if (digits.startsWith('62')) digits = '0' + digits.slice(2);
@@ -2033,9 +2148,6 @@
             return '';
         }
 
-        /**
-         * Normalisasi nama provider agar konsisten saat impor IAK maupun filter.
-         */
         function normalizeProviderName(provider, label, sku) {
             const raw = String(provider || '').trim();
             const joined = `${raw} ${label || ''} ${sku || ''}`.toLowerCase();
@@ -2610,11 +2722,6 @@
             });
         }
 
-        /**
-         * =====================================================================
-         * LOGIKA IMPOR PRICELIST IAK (.xlsx / .xls / .csv) - ANTI TERCAMPUR
-         * =====================================================================
-         */
         function mapIakRowToServiceId(typeText, operatorText, descText, codeText) {
             const joined = `${typeText} ${operatorText} ${descText} ${codeText}`.toLowerCase();
 
@@ -2955,6 +3062,21 @@
             renderKolektifTable();
         }
 
+        function updatePlnSummary() {
+            const custId = document.getElementById('plnCustomerIdInput').value.trim();
+            const billAmt = Number(document.getElementById('plnBillAmountInput').value) || 0;
+            const adminFee = Number(plnSelectedAdmin.fee) || 0;
+            const total = billAmt + adminFee;
+
+            const custLabel = plnInquiryMeta.customerName && plnInquiryMeta.customerName !== '-'
+                ? `${plnInquiryMeta.customerName} (${custId || '-'})`
+                : (custId || '-');
+
+            document.getElementById('plnCustomerNameText').textContent = custLabel;
+            document.getElementById('plnAdminSummaryText').textContent = `${plnSelectedAdmin.label} (${formatIdr(adminFee)})`;
+            document.getElementById('plnTotalPayText').textContent = formatIdr(total);
+        }
+
         function renderModalProviderChipsAndDenoms() {
             const item = activeModalService;
             if (!item) return;
@@ -3092,14 +3214,39 @@
             activeModalSelectedDenom = null;
             activeModalDenomSearch = '';
 
-            document.getElementById('serviceModalTitle').textContent = item.name;
-            document.getElementById('modalCustomerId').value = '';
-            const searchInput = document.getElementById('modalDenomSearch');
-            if (searchInput) searchInput.value = '';
+            const isPlnPostpaid = item.id === 'pln-tagihan';
+            document.getElementById('serviceModalTitle').textContent = isPlnPostpaid ? 'PLN Pascabayar' : item.name;
             document.getElementById('modalFeedback').textContent = '';
             document.getElementById('modalReceipt').classList.add('hidden');
             const modalActions = document.getElementById('modalReceiptActions');
             if (modalActions) modalActions.classList.add('hidden');
+
+            const plnForm = document.getElementById('plnSimpleForm');
+            const stdForm = document.getElementById('modalTrxForm');
+
+            if (isPlnPostpaid) {
+                plnForm.classList.remove('hidden');
+                stdForm.classList.add('hidden');
+
+                plnSelectedAdmin = { fee: 2500, label: 'Admin Standar' };
+                plnInquiryMeta = { customerName: '-', inquiryId: '' };
+                document.querySelectorAll('.pln-admin-option').forEach((btn, idx) => {
+                    btn.classList.toggle('active', idx === 0);
+                });
+                document.getElementById('plnCustomerIdInput').value = '';
+                document.getElementById('plnBillAmountInput').value = '';
+                updatePlnSummary();
+                document.getElementById('serviceModal').classList.add('open');
+                document.getElementById('plnCustomerIdInput').focus();
+                return;
+            }
+
+            plnForm.classList.add('hidden');
+            stdForm.classList.remove('hidden');
+
+            document.getElementById('modalCustomerId').value = '';
+            const searchInput = document.getElementById('modalDenomSearch');
+            if (searchInput) searchInput.value = '';
 
             const isPostpaid = item.kind === 'postpaid';
             document.getElementById('btnModalInquiry').classList.toggle('hidden', !isPostpaid);
@@ -3112,7 +3259,7 @@
             document.getElementById('modalCustomerId').focus();
         }
 
-        async function executeInquiry({ service, denom, customerId, feedbackEl, amountInputEl }) {
+        async function executeInquiry({ service, denom, customerId, feedbackEl, amountInputEl, onSuccessMeta }) {
             if (!service || !customerId) {
                 feedbackEl.textContent = 'Masukkan nomor tujuan atau ID pelanggan terlebih dahulu.';
                 feedbackEl.classList.add('error');
@@ -3138,10 +3285,17 @@
                         feedbackEl.classList.add('error');
                         return;
                     }
-                    if (amountInputEl && data.totalAmount) {
-                        amountInputEl.value = data.totalAmount;
+                    const billOnly = Number(data.amount) || Math.max(0, (Number(data.totalAmount) || 0) - (Number(data.admin) || 0));
+                    if (amountInputEl && (billOnly || data.totalAmount)) {
+                        amountInputEl.value = billOnly || data.totalAmount;
                     }
-                    feedbackEl.textContent = `Tagihan ditemukan: ${data.customerName} — Total ${formatIdr(data.totalAmount)}`;
+                    if (typeof onSuccessMeta === 'function') {
+                        onSuccessMeta({
+                            customerName: data.customerName || 'Pelanggan',
+                            inquiryId: data.tr_id || ''
+                        });
+                    }
+                    feedbackEl.textContent = `Tagihan ditemukan: ${data.customerName} — Tagihan ${formatIdr(billOnly || data.totalAmount)}`;
                     feedbackEl.classList.remove('error');
                 } catch (err) {
                     feedbackEl.textContent = `Gagal terhubung ke backend: ${err.message}`;
@@ -3150,13 +3304,16 @@
                 return;
             }
 
-            const simulatedTotal = (Number(denom?.price) || 2500) + 50000;
-            if (amountInputEl) amountInputEl.value = simulatedTotal;
-            feedbackEl.textContent = `[Simulasi] Tagihan ${service.name} (${customerId}): ${formatIdr(simulatedTotal)}`;
+            const simulatedBill = 50000;
+            if (amountInputEl) amountInputEl.value = simulatedBill;
+            if (typeof onSuccessMeta === 'function') {
+                onSuccessMeta({ customerName: 'Pelanggan PLN (Simulasi)', inquiryId: 'INQ-SIM' });
+            }
+            feedbackEl.textContent = `[Simulasi] Tagihan ${service.name} (${customerId}): ${formatIdr(simulatedBill)}`;
             feedbackEl.classList.remove('error');
         }
 
-        async function executeTransaction({ service, denom, customerId, amount, feedbackEl, receiptEl, actionsEl }) {
+        async function executeTransaction({ service, denom, customerId, amount, feedbackEl, receiptEl, actionsEl, inquiryId, productLabelOverride }) {
             if (!service || !customerId) {
                 feedbackEl.textContent = 'Nomor tujuan / ID pelanggan wajib diisi.';
                 feedbackEl.classList.add('error');
@@ -3187,7 +3344,7 @@
                     const isPostpaid = service.kind === 'postpaid';
                     const endpoint = isPostpaid ? '/api/iak/pay-bill' : '/api/iak/topup';
                     const payload = isPostpaid
-                        ? { refId, billType: service.billCode || denom?.sku, customerId }
+                        ? { refId, billType: service.billCode || denom?.sku, customerId, inquiryId: inquiryId || undefined }
                         : { refId, sku: denom?.sku || service.id.toUpperCase(), customerId };
 
                     const res = await fetch(`${state.backendUrl}${endpoint}`, {
@@ -3222,7 +3379,7 @@
                 refId,
                 time: timeStr,
                 serviceName: service.name,
-                productLabel: `${provText}${denom?.label || service.name}`,
+                productLabel: productLabelOverride || `${provText}${denom?.label || service.name}`,
                 customerId,
                 amount: total,
                 status,
@@ -3263,7 +3420,6 @@
                 renderServiceSections();
             });
 
-            // Tombol Sync Saldo IAK di Header
             document.getElementById('btnSyncIakBalance').addEventListener('click', async () => {
                 const statusEl = document.getElementById('saldoSyncStatus');
                 if (state.mode !== 'live') {
@@ -3272,6 +3428,59 @@
                 }
                 const result = await fetchAndSyncIakBalance();
                 statusEl.textContent = result.message;
+            });
+
+            // Event PLN Pascabayar Sederhana
+            document.querySelectorAll('.pln-admin-option').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.pln-admin-option').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    plnSelectedAdmin = {
+                        fee: Number(btn.getAttribute('data-admin')) || 2500,
+                        label: btn.getAttribute('data-label') || 'Admin'
+                    };
+                    updatePlnSummary();
+                });
+            });
+
+            document.getElementById('plnCustomerIdInput').addEventListener('input', updatePlnSummary);
+            document.getElementById('plnBillAmountInput').addEventListener('input', updatePlnSummary);
+
+            document.getElementById('btnPlnCekTagihan').addEventListener('click', async () => {
+                const service = findServiceById('pln-tagihan');
+                const customerId = document.getElementById('plnCustomerIdInput').value.trim();
+                await executeInquiry({
+                    service,
+                    denom: service?.denoms?.[0],
+                    customerId,
+                    feedbackEl: document.getElementById('modalFeedback'),
+                    amountInputEl: document.getElementById('plnBillAmountInput'),
+                    onSuccessMeta: (meta) => {
+                        plnInquiryMeta = meta;
+                        updatePlnSummary();
+                    }
+                });
+                updatePlnSummary();
+            });
+
+            document.getElementById('plnSimpleForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const service = findServiceById('pln-tagihan');
+                const customerId = document.getElementById('plnCustomerIdInput').value.trim();
+                const billAmount = Number(document.getElementById('plnBillAmountInput').value) || 0;
+                const totalPay = billAmount + (Number(plnSelectedAdmin.fee) || 0);
+
+                await executeTransaction({
+                    service,
+                    denom: service?.denoms?.[0],
+                    customerId,
+                    amount: totalPay,
+                    inquiryId: plnInquiryMeta.inquiryId,
+                    productLabelOverride: `PLN Pascabayar (${plnSelectedAdmin.label} ${formatIdr(plnSelectedAdmin.fee)})`,
+                    feedbackEl: document.getElementById('modalFeedback'),
+                    receiptEl: document.getElementById('modalReceipt'),
+                    actionsEl: document.getElementById('modalReceiptActions')
+                });
             });
 
             // Auto-deteksi provider saat no HP diketik di Modal Layanan
@@ -3302,7 +3511,6 @@
                 renderModalProviderChipsAndDenoms();
             });
 
-            // Modal Layanan
             document.getElementById('btnCloseServiceModal').addEventListener('click', () => {
                 document.getElementById('serviceModal').classList.remove('open');
             });
@@ -3683,7 +3891,6 @@
                 e.target.reset();
             });
 
-            // Filter, Cari & Reset Pengaturan Produk & Daftar Harga
             const manageFilter = document.getElementById('manageServiceFilter');
             const manageProviderFilter = document.getElementById('manageProviderFilter');
             const manageSearch = document.getElementById('manageSearchInput');
@@ -3704,7 +3911,7 @@
                 });
             }
 
-            // Event Kolektif Pascabayar
+            // Kolektif Pascabayar
             const kolektifForm = document.getElementById('kolektifForm');
             if (kolektifForm) {
                 kolektifForm.addEventListener('submit', (e) => {
