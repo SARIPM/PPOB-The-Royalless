@@ -7,6 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- Library SheetJS untuk membaca file Excel (.xlsx / .xls / .csv) Pricelist IAK -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         /* =====================================================================
            DESIGN TOKENS - TEMA LATAR BIRU LANGIT & IKON HIJAU MUDA
@@ -408,7 +410,7 @@
         }
 
         /* =====================================================================
-           KATEGORI LAYANAN (SESUAI GAMBAR)
+           KATEGORI LAYANAN
            ===================================================================== */
         .category-sections {
             display: flex;
@@ -503,22 +505,6 @@
             width: 48px;
             height: 48px;
             border-radius: var(--radius-md);
-            background: var(--mint-100);
-            border: 1px solid var(--mint-200);
-            display: grid;
-            place-items: center;
-            transition: transform 0.16s ease;
-        }
-
-        .service-tile:hover .service-icon-wrap {
-            transform: scale(1.05);
-            background: var(--mint-50);
-        }
-
-        .service-icon-wrap {
-            width: 48px;
-            height: 48px;
-            border-radius: var(--radius-md);
             background: linear-gradient(145deg, #e0f2fe 0%, #dcfce7 100%);
             border: 2px solid #0284c7;
             box-shadow: 0 0 0 2px #22c55e, 0 4px 10px rgba(2, 132, 199, 0.16);
@@ -528,6 +514,7 @@
         }
 
         .service-tile:hover .service-icon-wrap {
+            transform: scale(1.05);
             background: #ffffff;
             border-color: #0369a1;
             box-shadow: 0 0 0 2.5px #16a34a, 0 6px 14px rgba(2, 132, 199, 0.24);
@@ -674,6 +661,14 @@
             font-size: 0.76rem;
         }
 
+        .import-box {
+            border: 1.5px dashed var(--sky-700);
+            background: var(--sky-50);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
         .table-wrap {
             overflow-x: auto;
             border: 1px solid var(--border-subtle);
@@ -766,12 +761,6 @@
             padding: 16px;
             z-index: 50;
         }
-<!-- ... existing code ...
-        .modal-title {
-            font-size: 1rem;
-            font-weight: 800;
-            color: var(--sky-950);
-        }
 
         .modal-backdrop.open {
             display: flex;
@@ -802,13 +791,15 @@
         .modal-title {
             font-size: 1rem;
             font-weight: 800;
-            color: var(--emerald-950);
+            color: var(--sky-950);
         }
 
         .denom-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
+            max-height: 240px;
+            overflow-y: auto;
         }
 
         .denom-option {
@@ -831,7 +822,13 @@
             background: var(--mint-100);
             box-shadow: inset 0 0 0 1px var(--mint-600);
         }
-<!-- ... existing code ...
+
+        .denom-name {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
         .denom-price {
             font-size: 0.78rem;
             font-weight: 800;
@@ -858,50 +855,12 @@
             color: var(--mint-700);
         }
 
-        .denom-option.selected {
-            border-color: var(--emerald-700);
-            background: var(--emerald-50);
-            box-shadow: inset 0 0 0 1px var(--emerald-700);
-        }
-
-        .denom-name {
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-
-        .denom-price {
-            font-size: 0.78rem;
-            font-weight: 800;
-            color: var(--emerald-700);
-            margin-top: 2px;
-        }
-
-        .receipt-box {
-            margin-top: 14px;
-            border: 1.5px dashed var(--emerald-600);
-            background: var(--emerald-50);
-            color: var(--emerald-950);
-            border-radius: var(--radius-md);
-            padding: 14px;
-            font-family: var(--font-mono);
-            font-size: 0.78rem;
-            white-space: pre-line;
-        }
-
-        .feedback-text {
-            margin-top: 10px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: var(--emerald-800);
-        }
-
         .feedback-text.error {
             color: var(--danger-text);
         }
 
         /* =====================================================================
-           BOTTOM NAVIGATION BAR (5 MENU SESUAI GAMBAR)
+           BOTTOM NAVIGATION BAR
            ===================================================================== */
         .bottom-nav {
             position: fixed;
@@ -955,7 +914,6 @@
             <div class="greeting-row">
                 <div class="profile-cluster">
                     <div class="avatar-badge" aria-hidden="true">
-                        <!-- Ikon pemandangan hijau elegan -->
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
                             <circle cx="17.5" cy="6.5" r="3" fill="#fde047" />
                             <path d="M2 18.5C5.5 13.5 9.5 12 13 15.5C15.5 18 18.5 16.5 22 14V20.5H2V18.5Z" fill="#86efac" />
@@ -1003,7 +961,7 @@
          KONTEN UTAMA
          ===================================================================== -->
     <main class="main-container">
-        <!-- TAB 1: HOME (KATALOG LAYANAN SESUAI GAMBAR) -->
+        <!-- TAB 1: HOME -->
         <section id="tab-home">
             <div class="promo-banner">
                 <div>
@@ -1043,7 +1001,7 @@
             <div class="category-sections" id="serviceSectionsContainer"></div>
         </section>
 
-        <!-- TAB 2: TRANSAKSI (CEK TAGIHAN & PROSES CEPAT) -->
+        <!-- TAB 2: TRANSAKSI -->
         <section id="tab-transaksi" class="page-card hidden">
             <div class="page-header">
                 <div>
@@ -1084,7 +1042,7 @@
             <div id="quickTrxFeedback" class="feedback-text"></div>
             <div id="quickReceiptBox" class="receipt-box hidden"></div>
 
-            <!-- BAGIAN BARU: KOLEKTIF PASCABAYAR -->
+            <!-- KOLEKTIF PASCABAYAR -->
             <div style="margin-top:26px; padding-top:20px; border-top:1px solid var(--border-subtle);">
                 <div class="page-header">
                     <div>
@@ -1191,12 +1149,12 @@
             <div class="notes-list" id="notesListContainer"></div>
         </section>
 
-        <!-- TAB 5: LAINNYA (PENGATURAN PROFIL, SALDO & DAFTAR PRODUK) -->
+        <!-- TAB 5: LAINNYA (PENGATURAN, IMPOR PRICELIST IAK & DAFTAR PRODUK) -->
         <section id="tab-lainnya" class="page-card hidden">
             <div class="page-header">
                 <div>
                     <h2 class="page-title">Pengaturan &amp; Katalog Produk</h2>
-                    <p class="page-subtitle">Atur nama outlet, mode API, dan tambah produk/nominal layanan.</p>
+                    <p class="page-subtitle">Atur nama outlet, impor pricelist Excel IAK, dan kelola kode SKU produk.</p>
                 </div>
             </div>
 
@@ -1216,10 +1174,45 @@
                 </div>
             </form>
 
+            <!-- KOTAK IMPOR PRICELIST EXCEL / CSV IAK -->
+            <div class="import-box">
+                <div class="page-header" style="margin-bottom:10px;">
+                    <div>
+                        <h3 class="page-title" style="font-size:0.96rem;">Impor File Pricelist Harga IAK (.xlsx / .xls / .csv)</h3>
+                        <p class="page-subtitle">Unggah file <code>pricelist_...xlsx</code> dari dashboard IAK untuk mengisi otomatis kode SKU &amp; harga jual ke aplikasi.</p>
+                    </div>
+                </div>
+                <form id="importPricelistForm" class="form-grid">
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="pricelistFileInput">Pilih File Pricelist IAK</label>
+                            <input type="file" id="pricelistFileInput" accept=".xlsx,.xls,.csv" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="importMarginInput">Tambah Margin Keuntungan (Rp)</label>
+                            <input type="number" id="importMarginInput" min="0" step="100" value="1500" required />
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="importModeSelect">Mode Impor</label>
+                            <select id="importModeSelect">
+                                <option value="merge">Gabung &amp; Perbarui SKU yang Ada (Disarankan)</option>
+                                <option value="replace">Ganti Semua Daftar Harga dengan File Baru</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="justify-content:flex-end;">
+                            <button type="submit" class="btn btn-primary" style="margin-top:auto;">Impor Pricelist Sekarang</button>
+                        </div>
+                    </div>
+                </form>
+                <div id="importPricelistFeedback" class="feedback-text"></div>
+            </div>
+
             <div class="page-header" style="margin-top:8px;">
                 <div>
-                    <h3 class="page-title" style="font-size:0.96rem;">Tambah Item / Nominal Layanan</h3>
-                    <p class="page-subtitle">Tambahkan denominasi baru ke layanan yang tersedia.</p>
+                    <h3 class="page-title" style="font-size:0.96rem;">Tambah Item / Nominal Layanan Manual</h3>
+                    <p class="page-subtitle">Tambahkan satu denominasi baru ke layanan yang tersedia.</p>
                 </div>
             </div>
 
@@ -1231,17 +1224,17 @@
                     </div>
                     <div class="form-group">
                         <label for="newDenomSku">Kode SKU</label>
-                        <input type="text" id="newDenomSku" placeholder="Contoh: TSEL25" required />
+                        <input type="text" id="newDenomSku" placeholder="Contoh: haxis5000" required />
                     </div>
                 </div>
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="newDenomName">Nama Produk / Nominal</label>
-                        <input type="text" id="newDenomName" placeholder="Contoh: Pulsa Telkomsel 25.000" required />
+                        <input type="text" id="newDenomName" placeholder="Contoh: Pulsa Axis 5.000" required />
                     </div>
                     <div class="form-group">
                         <label for="newDenomPrice">Harga Jual (Rp)</label>
-                        <input type="number" id="newDenomPrice" min="0" placeholder="26500" required />
+                        <input type="number" id="newDenomPrice" min="0" placeholder="7000" required />
                     </div>
                 </div>
                 <div>
@@ -1264,7 +1257,7 @@
                 </div>
                 <div class="form-group">
                     <label for="manageSearchInput">Cari Produk / SKU</label>
-                    <input type="search" id="manageSearchInput" placeholder="Cari Pulsa, PULSA5, Token..." />
+                    <input type="search" id="manageSearchInput" placeholder="Cari Axis, haxis5000, Token..." />
                 </div>
             </div>
 
@@ -1392,7 +1385,7 @@
     </div>
 
     <!-- =====================================================================
-         BOTTOM NAVIGATION BAR (HOME, TRANSAKSI, RIWAYAT, CATATAN, LAINNYA)
+         BOTTOM NAVIGATION BAR
          ===================================================================== -->
     <nav class="bottom-nav" aria-label="Navigasi bawah">
         <div class="bottom-nav-inner">
@@ -1438,7 +1431,7 @@
     <script>
         /**
          * =====================================================================
-         * DATA LAYANAN PPOB THE ROYALLESS (SESUAI TANGKAPAN LAYAR)
+         * DATA LAYANAN PPOB THE ROYALLESS
          * =====================================================================
          */
         const STORAGE_KEY = 'royalless_ppob_green_v1';
@@ -1803,7 +1796,9 @@
                 .map((sec) => {
                     const filteredItems = sec.items.filter((item) => {
                         if (!q) return true;
-                        return item.name.toLowerCase().includes(q) || sec.title.toLowerCase().includes(q);
+                        return item.name.toLowerCase().includes(q)
+                            || sec.title.toLowerCase().includes(q)
+                            || item.denoms.some((d) => d.label.toLowerCase().includes(q) || d.sku.toLowerCase().includes(q));
                     });
                     return { ...sec, filteredItems };
                 })
@@ -1865,10 +1860,18 @@
             const allItems = state.sections.flatMap((s) => s.items);
             const currentVal = serviceSelect.value || allItems[0]?.id;
 
-            serviceSelect.innerHTML = allItems
+            const optionsHtml = allItems
                 .map((item) => `<option value="${item.id}">${item.name}</option>`)
                 .join('');
-            newDenomSelect.innerHTML = serviceSelect.innerHTML;
+
+            serviceSelect.innerHTML = optionsHtml;
+            newDenomSelect.innerHTML = optionsHtml;
+
+            if (manageFilter) {
+                const prevFilter = manageFilter.value || 'all';
+                manageFilter.innerHTML = `<option value="all">Semua Layanan (${allItems.length})</option>` + optionsHtml;
+                manageFilter.value = prevFilter;
+            }
 
             if (kolektifSelect) {
                 const postpaidItems = allItems.filter((item) => item.kind === 'postpaid');
@@ -1916,7 +1919,8 @@
                 return;
             }
 
-            tbody.innerHTML = rows.map((row) => `
+            const visibleRows = rows.slice(0, 250);
+            tbody.innerHTML = visibleRows.map((row) => `
                 <tr data-service-id="${row.serviceId}" data-denom-index="${row.denomIndex}">
                     <td><strong>${row.serviceName}</strong></td>
                     <td><input type="text" class="edit-sku" value="${row.sku}" style="min-width:110px; padding:6px 8px; font-family:var(--font-mono); font-size:0.78rem;" /></td>
@@ -1930,6 +1934,10 @@
             `).join('');
 
             const feedbackEl = document.getElementById('manageCatalogFeedback');
+            if (rows.length > 250) {
+                feedbackEl.textContent = `Menampilkan 250 dari ${rows.length} produk. Gunakan kotak pencarian untuk menyaring lebih spesifik.`;
+                feedbackEl.classList.remove('error');
+            }
 
             tbody.querySelectorAll('.btn-save-denom').forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -1973,6 +1981,158 @@
                     feedbackEl.classList.remove('error');
                 });
             });
+        }
+
+        /**
+         * =====================================================================
+         * LOGIKA IMPOR PRICELIST IAK (.xlsx / .xls / .csv)
+         * =====================================================================
+         */
+        function mapIakRowToServiceId(typeText, operatorText, descText, codeText) {
+            const joined = `${typeText} ${operatorText} ${descText} ${codeText}`.toLowerCase();
+
+            // Tagihan Pascabayar
+            if (joined.includes('bpjs')) return 'bpjs';
+            if (joined.includes('pdam')) return 'pdam';
+            if (joined.includes('pgn') || joined.includes('gas negara')) return 'gas-negara';
+            if (joined.includes('pertagas')) return 'pertagas';
+            if (joined.includes('indihome') || joined.includes('telkom')) return 'telkom-indihome';
+            if (joined.includes('multifinance') || joined.includes('finance') || joined.includes('cicilan')) return 'cicilan-finance';
+            if (joined.includes('pascabayar') || joined.includes('postpaid')) {
+                if (joined.includes('pln')) return 'pln-tagihan';
+                if (joined.includes('hp') || joined.includes('seluler') || joined.includes('halo') || joined.includes('xplor')) return 'tagihan-seluler';
+                if (joined.includes('tv')) return 'tv-berbayar';
+                return 'internet-bulanan';
+            }
+
+            // Dompet Digital & E-Money
+            if (joined.includes('dana')) return 'dana';
+            if (joined.includes('ovo')) return 'ovo';
+            if (joined.includes('linkaja')) return 'linkaja';
+            if (joined.includes('shopeepay') || joined.includes('shopee pay')) return 'shopeepay';
+            if (joined.includes('shopee driver')) return 'shopee-driver';
+            if (joined.includes('maxim driver')) return 'maxim-driver';
+            if (joined.includes('maxim')) return 'maxim-customer';
+            if (joined.includes('grab driver')) return 'grab-driver';
+            if (joined.includes('grab')) return 'grab-penumpang';
+            if (joined.includes('gojek driver') || joined.includes('gopay driver')) return 'gojek-driver';
+            if (joined.includes('gopay') || joined.includes('gojek')) return 'gojek-penumpang';
+            if (joined.includes('doku')) return 'doku';
+            if (joined.includes('sakuku')) return 'sakuku';
+            if (joined.includes('isaku') || joined.includes('i-saku') || joined.includes('i.saku')) return 'isaku';
+            if (joined.includes('tapcash')) return 'bni-tapcash';
+            if (joined.includes('brizzi')) return 'bri-brizzi';
+            if (joined.includes('emoney') || joined.includes('e-money') || joined.includes('mandiri')) return 'mandiri-emoney';
+            if (joined.includes('mtix') || joined.includes('m-tix')) return 'saldo-mtix-xxi';
+
+            // Game & Hiburan
+            if (joined.includes('free fire') || joined.includes('freefire')) return 'free-fire';
+            if (joined.includes('mobile legend') || joined.includes('mlbb')) return 'mobile-legend';
+
+            // PLN & Wifi
+            if (joined.includes('pln') || joined.includes('token listrik')) return 'token-pln';
+            if (joined.includes('wifi.id') || joined.includes('wifi id')) return 'wifi-id';
+
+            // Seluler Prabayar
+            if (joined.includes('masa aktif')) return 'masa-aktif';
+            if (joined.includes('telp') || joined.includes('nelpon') || joined.includes('telepon') || joined.includes('voice')) return 'paket-telp';
+            if (joined.includes('sms')) return 'paket-sms';
+            if (joined.includes('voucher')) return 'voucher-internet';
+            if (joined.includes('data') || joined.includes('internet') || joined.includes('kuota') || joined.includes('gb') || joined.includes('mb')) return 'paket-internet';
+
+            return 'pulsa';
+        }
+
+        function parseNumericPrice(rawVal) {
+            if (typeof rawVal === 'number') return Math.round(rawVal);
+            const digits = String(rawVal || '').replace(/[^\d]/g, '');
+            return Number(digits) || 0;
+        }
+
+        function findHeaderRowIndex(rows) {
+            for (let i = 0; i < Math.min(rows.length, 15); i++) {
+                const rowText = (rows[i] || []).map((c) => String(c || '').toLowerCase().trim());
+                const hasCode = rowText.some((c) => c === 'code' || c === 'product code' || c === 'kode' || c === 'kode produk' || c === 'sku');
+                const hasPrice = rowText.some((c) => c.includes('price') || c.includes('harga'));
+                if (hasCode && hasPrice) return i;
+            }
+            return -1;
+        }
+
+        async function handlePricelistFileImport(file, margin, importMode) {
+            const buffer = await file.arrayBuffer();
+            const workbook = XLSX.read(buffer, { type: 'array' });
+
+            if (importMode === 'replace') {
+                state.sections.forEach((sec) => {
+                    sec.items.forEach((item) => {
+                        item.denoms = [];
+                    });
+                });
+            }
+
+            let importedCount = 0;
+            let skippedInactive = 0;
+
+            workbook.SheetNames.forEach((sheetName) => {
+                const sheet = workbook.Sheets[sheetName];
+                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                if (!rows || rows.length < 2) return;
+
+                const headerIdx = findHeaderRowIndex(rows);
+                if (headerIdx === -1) return;
+
+                const headers = rows[headerIdx].map((h) => String(h || '').toLowerCase().trim());
+                const colCode = headers.findIndex((h) => ['code', 'product code', 'kode', 'kode produk', 'sku'].includes(h));
+                const colDesc = headers.findIndex((h) => ['description', 'product description', 'nama produk', 'deskripsi', 'keterangan', 'product'].includes(h));
+                const colOperator = headers.findIndex((h) => ['operator', 'provider', 'brand', 'kategori', 'category'].includes(h));
+                const colType = headers.findIndex((h) => ['type', 'jenis', 'tipe'].includes(h));
+                const colPrice = headers.findIndex((h) => h.includes('price') || h.includes('harga'));
+                const colStatus = headers.findIndex((h) => h.includes('status'));
+
+                if (colCode === -1 || colPrice === -1) return;
+
+                for (let r = headerIdx + 1; r < rows.length; r++) {
+                    const row = rows[r];
+                    if (!row) continue;
+
+                    const sku = String(row[colCode] || '').trim();
+                    if (!sku) continue;
+
+                    const statusText = colStatus !== -1 ? String(row[colStatus] || '').toLowerCase().trim() : 'active';
+                    if (statusText && !['active', 'aktif', 'available', 'normal', '1', 'true', ''].includes(statusText)) {
+                        skippedInactive++;
+                        continue;
+                    }
+
+                    const basePrice = parseNumericPrice(row[colPrice]);
+                    const operatorText = colOperator !== -1 ? String(row[colOperator] || '').trim() : sheetName;
+                    const descText = colDesc !== -1 ? String(row[colDesc] || '').trim() : sku;
+                    const typeText = colType !== -1 ? String(row[colType] || '').trim() : sheetName;
+
+                    const label = operatorText && !descText.toLowerCase().includes(operatorText.toLowerCase())
+                        ? `${operatorText} - ${descText}`
+                        : descText;
+
+                    const sellPrice = basePrice > 0 ? basePrice + margin : 0;
+                    const targetServiceId = mapIakRowToServiceId(typeText, operatorText, descText, sku);
+                    const targetService = findServiceById(targetServiceId);
+                    if (!targetService) continue;
+
+                    const existingIdx = targetService.denoms.findIndex(
+                        (d) => d.sku.toLowerCase() === sku.toLowerCase()
+                    );
+
+                    if (existingIdx !== -1) {
+                        targetService.denoms[existingIdx] = { sku, label, price: sellPrice };
+                    } else {
+                        targetService.denoms.push({ sku, label, price: sellPrice });
+                    }
+                    importedCount++;
+                }
+            });
+
+            return { importedCount, skippedInactive };
         }
 
         function switchNavTab(tabName) {
@@ -2232,7 +2392,6 @@
                 return;
             }
 
-            // Simulasi lokal
             const simulatedTotal = (Number(denom?.price) || 2500) + 50000;
             if (amountInputEl) amountInputEl.value = simulatedTotal;
             feedbackEl.textContent = `[Simulasi] Tagihan ${service.name} (${customerId}): ${formatIdr(simulatedTotal)}`;
@@ -2405,14 +2564,22 @@
                 utilModal.classList.remove('open');
             });
 
-            // Pilih nominal cepat pada form deposit
+            modeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                state.mode = document.getElementById('modeSelectInput').value;
+                state.backendUrl = document.getElementById('modeBackendUrlInput').value.trim().replace(/\/+$/, '');
+                saveState();
+                updateHeader();
+                utilFeedback.textContent = `Mode transaksi diubah ke ${state.mode === 'live' ? 'LIVE API' : 'Simulasi'}.`;
+                utilFeedback.classList.remove('error');
+            });
+
             document.querySelectorAll('.btn-quick-nominal').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     document.getElementById('topupAmountInput').value = btn.getAttribute('data-nominal');
                 });
             });
 
-            // Ubah label tombol sesuai metode deposit
             const topupMethodSelect = document.getElementById('topupMethodSelect');
             const btnSubmitTopup = document.getElementById('btnSubmitTopup');
             topupMethodSelect.addEventListener('change', () => {
@@ -2421,7 +2588,6 @@
                 document.getElementById('qrisDepositPanel').classList.add('hidden');
             });
 
-            // Generator pola QR SVG deterministik berdasarkan kode referensi
             function renderQrisPatternSvg(seedText) {
                 const svg = document.getElementById('qrisDepositSvg');
                 if (!svg) return;
@@ -2599,7 +2765,7 @@
                 e.target.reset();
             });
 
-            // Pengaturan & Tambah Denominasi
+            // Pengaturan & Impor Pricelist IAK
             document.getElementById('profileForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 state.merchantName = document.getElementById('merchantNameInput').value.trim() || 'The Royalless';
@@ -2607,6 +2773,54 @@
                 saveState();
                 updateHeader();
             });
+
+            const importPricelistForm = document.getElementById('importPricelistForm');
+            if (importPricelistForm) {
+                importPricelistForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const fileInput = document.getElementById('pricelistFileInput');
+                    const feedbackEl = document.getElementById('importPricelistFeedback');
+                    const file = fileInput?.files?.[0];
+                    if (!file) {
+                        feedbackEl.textContent = 'Pilih file pricelist (.xlsx / .xls / .csv) terlebih dahulu.';
+                        feedbackEl.classList.add('error');
+                        return;
+                    }
+                    if (typeof XLSX === 'undefined') {
+                        feedbackEl.textContent = 'Library pembaca Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.';
+                        feedbackEl.classList.add('error');
+                        return;
+                    }
+
+                    const margin = Number(document.getElementById('importMarginInput').value) || 0;
+                    const importMode = document.getElementById('importModeSelect').value;
+
+                    try {
+                        feedbackEl.textContent = 'Membaca & memetakan produk dari file pricelist...';
+                        feedbackEl.classList.remove('error');
+
+                        const { importedCount, skippedInactive } = await handlePricelistFileImport(file, margin, importMode);
+                        if (importedCount === 0) {
+                            feedbackEl.textContent = 'Tidak ditemukan baris produk valid pada file tersebut. Pastikan file berisi kolom Code dan Price.';
+                            feedbackEl.classList.add('error');
+                            return;
+                        }
+
+                        saveState();
+                        populateQuickFormSelectors();
+                        renderServiceSections();
+                        renderManageCatalogTable();
+
+                        feedbackEl.textContent = `Berhasil mengimpor ${importedCount} produk IAK dengan margin +${formatIdr(margin)}${skippedInactive > 0 ? ` (${skippedInactive} produk nonaktif dilewati)` : ''}!`;
+                        feedbackEl.classList.remove('error');
+                        importPricelistForm.reset();
+                        document.getElementById('importMarginInput').value = margin;
+                    } catch (err) {
+                        feedbackEl.textContent = `Gagal membaca file pricelist: ${err.message}`;
+                        feedbackEl.classList.add('error');
+                    }
+                });
+            }
 
             document.getElementById('addDenomForm').addEventListener('submit', (e) => {
                 e.preventDefault();
