@@ -748,7 +748,7 @@
         }
 
         /* =====================================================================
-           MODAL TRANSAKSI & STRUK HIJAU
+           MODAL TRANSAKSI & STRUK HIJAU + TOMBOL CETAK
            ===================================================================== */
         .modal-backdrop {
             position: fixed;
@@ -846,6 +846,22 @@
             font-family: var(--font-mono);
             font-size: 0.78rem;
             white-space: pre-line;
+        }
+
+        .receipt-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .receipt-actions select {
+            width: auto;
+            min-width: 190px;
+            padding: 7px 10px;
+            font-size: 0.78rem;
+            background: #ffffff;
         }
 
         .feedback-text {
@@ -1041,6 +1057,7 @@
 
             <div id="quickTrxFeedback" class="feedback-text"></div>
             <div id="quickReceiptBox" class="receipt-box hidden"></div>
+            <div id="quickReceiptActions" class="receipt-actions hidden"></div>
 
             <!-- KOLEKTIF PASCABAYAR -->
             <div style="margin-top:26px; padding-top:20px; border-top:1px solid var(--border-subtle);">
@@ -1120,6 +1137,7 @@
                             <th>Tujuan</th>
                             <th>Nominal</th>
                             <th>Status</th>
+                            <th>Struk</th>
                         </tr>
                     </thead>
                     <tbody id="historyTableBody"></tbody>
@@ -1149,12 +1167,12 @@
             <div class="notes-list" id="notesListContainer"></div>
         </section>
 
-        <!-- TAB 5: LAINNYA (PENGATURAN, IMPOR PRICELIST IAK & DAFTAR PRODUK) -->
+        <!-- TAB 5: LAINNYA (PENGATURAN, PRINTER STRUK, IMPOR PRICELIST IAK & DAFTAR PRODUK) -->
         <section id="tab-lainnya" class="page-card hidden">
             <div class="page-header">
                 <div>
                     <h2 class="page-title">Pengaturan &amp; Katalog Produk</h2>
-                    <p class="page-subtitle">Atur nama outlet, impor pricelist Excel IAK, dan kelola kode SKU produk.</p>
+                    <p class="page-subtitle">Atur nama outlet, jenis kertas printer struk, impor pricelist Excel IAK, dan kelola kode SKU produk.</p>
                 </div>
             </div>
 
@@ -1167,6 +1185,20 @@
                     <div class="form-group">
                         <label for="backendUrlSetting">URL Server Backend</label>
                         <input type="url" id="backendUrlSetting" placeholder="https://royalless-iak-backend-production.up.railway.app" />
+                    </div>
+                </div>
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="storeAddressInput">Alamat / Keterangan Header Struk</label>
+                        <input type="text" id="storeAddressInput" placeholder="Layanan Digital & Pembayaran Tagihan" />
+                    </div>
+                    <div class="form-group">
+                        <label for="printPaperSelect">Jenis Printer &amp; Ukuran Kertas Struk</label>
+                        <select id="printPaperSelect">
+                            <option value="inkjet-a4-4">Printer Inkjet / Laser — A4 Dibagi 4 (1/4 A4 / A6)</option>
+                            <option value="thermal-58">Printer Thermal Bluetooth/USB — 58mm</option>
+                            <option value="thermal-80">Printer Thermal Kasir — 80mm</option>
+                        </select>
                     </div>
                 </div>
                 <div>
@@ -1313,6 +1345,7 @@
 
             <div id="modalFeedback" class="feedback-text"></div>
             <div id="modalReceipt" class="receipt-box hidden"></div>
+            <div id="modalReceiptActions" class="receipt-actions hidden"></div>
         </div>
     </div>
 
@@ -1635,6 +1668,8 @@
 
         let state = {
             merchantName: 'The Royalless',
+            storeAddress: 'Layanan Digital & Pembayaran Tagihan',
+            printPaper: 'inkjet-a4-4',
             saldo: 0,
             mode: 'simulation',
             backendUrl: '',
@@ -1767,6 +1802,150 @@
             document.getElementById('modeIndicatorText').textContent = state.mode === 'live' ? 'LIVE API' : 'Simulasi';
             document.getElementById('merchantNameInput').value = state.merchantName || '';
             document.getElementById('backendUrlSetting').value = state.backendUrl || '';
+            const addrInput = document.getElementById('storeAddressInput');
+            if (addrInput) addrInput.value = state.storeAddress || '';
+            const paperSelect = document.getElementById('printPaperSelect');
+            if (paperSelect) paperSelect.value = state.printPaper || 'inkjet-a4-4';
+        }
+
+        function escapeHtmlText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function buildReceiptText(record) {
+            const title = (state.merchantName || 'The Royalless').toUpperCase();
+            const sub = state.storeAddress || 'Layanan Digital & Pembayaran Tagihan';
+            return [
+                `==================================`,
+                `       ${title}`,
+                `  ${sub}`,
+                `==================================`,
+                `Waktu   : ${record.time}`,
+                `Ref ID  : ${record.refId}`,
+                `Layanan : ${record.serviceName}`,
+                `Produk  : ${record.productLabel}`,
+                `Tujuan  : ${record.customerId}`,
+                `SN/Ref  : ${record.sn || '-'}`,
+                `----------------------------------`,
+                `Total   : ${formatIdr(record.amount)}`,
+                `Status  : ${record.status}`,
+                `==================================`,
+                `   Terima kasih atas kunjungan Anda`,
+                `   Simpan struk sebagai bukti sah`
+            ].join('\n');
+        }
+
+        function printReceiptDocument(record, paperOverride) {
+            const paper = paperOverride || state.printPaper || 'inkjet-a4-4';
+            let pageCss = '@page { size: 105mm 148.5mm; margin: 6mm; }';
+            let boxWidth = '93mm';
+            let fontSize = '11px';
+            let footerHint = '<div style="margin-top:8px;font-size:9px;color:#475569;text-align:center;">[Format Inkjet/Laser: Kertas A4 Dibagi 4 / A6]</div>';
+
+            if (paper === 'thermal-58') {
+                pageCss = '@page { size: 58mm auto; margin: 2mm; }';
+                boxWidth = '52mm';
+                fontSize = '10px';
+                footerHint = '';
+            } else if (paper === 'thermal-80') {
+                pageCss = '@page { size: 80mm auto; margin: 3mm; }';
+                boxWidth = '72mm';
+                fontSize = '11px';
+                footerHint = '';
+            }
+
+            const win = window.open('', '_blank', 'width=480,height=640');
+            if (!win) return;
+
+            const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Struk ${escapeHtmlText(record.refId)}</title>
+    <style>
+        ${pageCss}
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            width: ${boxWidth};
+            margin: 0 auto;
+            padding: 8px;
+            font-size: ${fontSize};
+            line-height: 1.45;
+            color: #000000;
+            ${paper === 'inkjet-a4-4' ? 'border: 1px dashed #64748b; border-radius: 6px;' : ''}
+        }
+        pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+            font-family: inherit;
+        }
+    </style>
+</head>
+<body>
+    <pre>${escapeHtmlText(buildReceiptText(record))}</pre>
+    ${footerHint}
+    <script>
+        window.onload = function() {
+            window.focus();
+            window.print();
+        };
+    </scr` + `ipt>
+</body>
+</html>`;
+
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+        }
+
+        function copyReceiptToClipboard(record, feedbackEl) {
+            const text = buildReceiptText(record);
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            if (feedbackEl) {
+                feedbackEl.textContent = 'Teks struk berhasil disalin! Siap ditempel ke WhatsApp.';
+                feedbackEl.classList.remove('error');
+            }
+        }
+
+        function renderReceiptActionsBar(actionsEl, record, feedbackEl) {
+            if (!actionsEl) return;
+            actionsEl.innerHTML = `
+                <select class="receipt-paper-choice" aria-label="Pilih ukuran kertas struk">
+                    <option value="inkjet-a4-4">Inkjet A4 Dibagi 4 (1/4 A4)</option>
+                    <option value="thermal-58">Thermal 58mm</option>
+                    <option value="thermal-80">Thermal 80mm</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm btn-print-receipt">Cetak Struk</button>
+                <button type="button" class="btn btn-soft btn-sm btn-copy-receipt">Salin Struk</button>
+            `;
+            actionsEl.classList.remove('hidden');
+
+            const selectEl = actionsEl.querySelector('.receipt-paper-choice');
+            selectEl.value = state.printPaper || 'inkjet-a4-4';
+            selectEl.addEventListener('change', () => {
+                state.printPaper = selectEl.value;
+                saveState();
+                const settingSelect = document.getElementById('printPaperSelect');
+                if (settingSelect) settingSelect.value = state.printPaper;
+            });
+
+            actionsEl.querySelector('.btn-print-receipt').addEventListener('click', () => {
+                printReceiptDocument(record, selectEl.value);
+            });
+
+            actionsEl.querySelector('.btn-copy-receipt').addEventListener('click', () => {
+                copyReceiptToClipboard(record, feedbackEl);
+            });
         }
 
         function renderFilterChips() {
@@ -2160,11 +2339,11 @@
             if (!tbody) return;
 
             if (!Array.isArray(state.history) || state.history.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada riwayat transaksi.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Belum ada riwayat transaksi.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = state.history.map((trx) => `
+            tbody.innerHTML = state.history.map((trx, idx) => `
                 <tr>
                     <td>${trx.time || '-'}</td>
                     <td style="font-family:var(--font-mono); font-size:0.76rem;">${trx.refId || '-'}</td>
@@ -2172,8 +2351,17 @@
                     <td>${trx.customerId || '-'}</td>
                     <td><strong>${formatIdr(trx.amount || 0)}</strong></td>
                     <td><span class="badge ${trx.status === 'PENDING' ? 'badge-warning' : 'badge-success'}">${trx.status || 'SUCCESS'}</span></td>
+                    <td><button type="button" class="btn btn-primary btn-sm btn-history-print" data-trx-idx="${idx}">Cetak</button></td>
                 </tr>
             `).join('');
+
+            tbody.querySelectorAll('.btn-history-print').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-trx-idx'));
+                    const record = state.history[idx];
+                    if (record) printReceiptDocument(record, state.printPaper);
+                });
+            });
         }
 
         function renderNotes() {
@@ -2305,7 +2493,8 @@
                 customerId: row.customerId,
                 amount,
                 feedbackEl,
-                receiptEl: document.getElementById('quickReceiptBox')
+                receiptEl: document.getElementById('quickReceiptBox'),
+                actionsEl: document.getElementById('quickReceiptActions')
             });
 
             row.lastStatus = 'LUNAS';
@@ -2321,6 +2510,8 @@
             document.getElementById('modalCustomerId').value = '';
             document.getElementById('modalFeedback').textContent = '';
             document.getElementById('modalReceipt').classList.add('hidden');
+            const modalActions = document.getElementById('modalReceiptActions');
+            if (modalActions) modalActions.classList.add('hidden');
 
             const isPostpaid = item.kind === 'postpaid';
             document.getElementById('btnModalInquiry').classList.toggle('hidden', !isPostpaid);
@@ -2398,7 +2589,7 @@
             feedbackEl.classList.remove('error');
         }
 
-        async function executeTransaction({ service, denom, customerId, amount, feedbackEl, receiptEl }) {
+        async function executeTransaction({ service, denom, customerId, amount, feedbackEl, receiptEl, actionsEl }) {
             if (!service || !customerId) {
                 feedbackEl.textContent = 'Nomor tujuan / ID pelanggan wajib diisi.';
                 feedbackEl.classList.add('error');
@@ -2416,6 +2607,7 @@
             feedbackEl.textContent = 'Memproses transaksi...';
             feedbackEl.classList.remove('error');
             if (receiptEl) receiptEl.classList.add('hidden');
+            if (actionsEl) actionsEl.classList.add('hidden');
 
             let status = 'SUCCESS';
             let sn = `SN${Math.floor(100000000 + Math.random() * 900000000)}`;
@@ -2470,19 +2662,11 @@
             feedbackEl.classList.remove('error');
 
             if (receiptEl) {
-                receiptEl.textContent = [
-                    `=== STRUK ${state.merchantName.toUpperCase()} ===`,
-                    `Waktu   : ${timeStr}`,
-                    `Ref ID  : ${refId}`,
-                    `Layanan : ${record.serviceName}`,
-                    `Produk  : ${record.productLabel}`,
-                    `Tujuan  : ${customerId}`,
-                    `SN/Ref  : ${sn}`,
-                    `Total   : ${formatIdr(total)}`,
-                    `Status  : ${status}`,
-                    `==============================`
-                ].join('\n');
+                receiptEl.textContent = buildReceiptText(record);
                 receiptEl.classList.remove('hidden');
+            }
+            if (actionsEl) {
+                renderReceiptActionsBar(actionsEl, record, feedbackEl);
             }
         }
 
@@ -2514,7 +2698,8 @@
                     customerId,
                     amount,
                     feedbackEl: document.getElementById('modalFeedback'),
-                    receiptEl: document.getElementById('modalReceipt')
+                    receiptEl: document.getElementById('modalReceipt'),
+                    actionsEl: document.getElementById('modalReceiptActions')
                 });
             });
 
@@ -2725,7 +2910,8 @@
                     customerId,
                     amount,
                     feedbackEl: document.getElementById('quickTrxFeedback'),
-                    receiptEl: document.getElementById('quickReceiptBox')
+                    receiptEl: document.getElementById('quickReceiptBox'),
+                    actionsEl: document.getElementById('quickReceiptActions')
                 });
             });
 
@@ -2770,6 +2956,10 @@
                 e.preventDefault();
                 state.merchantName = document.getElementById('merchantNameInput').value.trim() || 'The Royalless';
                 state.backendUrl = document.getElementById('backendUrlSetting').value.trim().replace(/\/+$/, '');
+                const addrInput = document.getElementById('storeAddressInput');
+                if (addrInput) state.storeAddress = addrInput.value.trim();
+                const paperSelect = document.getElementById('printPaperSelect');
+                if (paperSelect) state.printPaper = paperSelect.value;
                 saveState();
                 updateHeader();
             });
