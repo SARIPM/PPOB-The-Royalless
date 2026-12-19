@@ -829,7 +829,7 @@
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-lg);
             width: 100%;
-            max-width: 500px;
+            max-width: 540px;
             max-height: 90vh;
             overflow-y: auto;
             padding: 20px;
@@ -852,11 +852,21 @@
             color: var(--sky-950);
         }
 
+        .denom-search-input {
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            background: var(--sky-50);
+            font-size: 0.82rem;
+        }
+
         .denom-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
-            max-height: 260px;
+            max-height: 320px;
             overflow-y: auto;
             padding-right: 4px;
         }
@@ -894,6 +904,13 @@
             font-size: 0.8rem;
             font-weight: 700;
             color: var(--text-primary);
+            margin-top: 1px;
+        }
+
+        .denom-sku-mini {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--text-secondary);
             margin-top: 1px;
         }
 
@@ -1419,7 +1436,11 @@
                         <button type="button" class="btn btn-outline btn-sm" id="btnToggleAllProviders" style="padding:3px 8px; font-size:0.7rem;">Tampilkan Semua</button>
                     </div>
                     <div class="provider-chips" id="modalProviderChips"></div>
-                    <label style="margin-top:4px;">Pilih Nominal / Paket</label>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
+                        <label for="modalDenomSearch" style="margin:0;">Pilih Nominal / Paket</label>
+                        <span id="modalDenomCountBadge" style="font-size:0.72rem; font-weight:700; color:var(--mint-700);"></span>
+                    </div>
+                    <input type="search" id="modalDenomSearch" class="denom-search-input" placeholder="Cari nominal/kuota/SKU (cth: 5GB, 30 Hari, haxis)..." />
                     <div class="denom-grid" id="modalDenomGrid"></div>
                 </div>
 
@@ -1816,6 +1837,7 @@
         let activeModalDetectedProvider = '';
         let activeModalShowAllProviders = false;
         let activeModalSelectedDenom = null;
+        let activeModalDenomSearch = '';
 
         function formatIdr(value) {
             return new Intl.NumberFormat('id-ID', {
@@ -1844,7 +1866,6 @@
             const p4 = digits.slice(0, 4);
             const p3 = digits.slice(0, 3);
 
-            // by.U (prefix umum Telkomsel 0851 / 0852 / 0853, tetap kita arahkan ke Telkomsel jika ada)
             const telkomsel = new Set(['0811','0812','0813','0821','0822','0823','0851','0852','0853']);
             const indosat   = new Set(['0814','0815','0816','0855','0856','0857','0858']);
             const xl        = new Set(['0817','0818','0819','0859','0877','0878']);
@@ -2781,11 +2802,14 @@
             const allDenoms = (Array.isArray(item.denoms) && item.denoms.length > 0
                 ? item.denoms
                 : [{ provider: 'Umum', sku: item.id.toUpperCase(), label: item.name, price: 0 }])
-                .map((d) => ({ ...d, provider: normalizeProviderName(d.provider, d.label, d.sku) }));
+                .map((d, idx) => ({
+                    ...d,
+                    _uid: `${d.sku}__${idx}`,
+                    provider: normalizeProviderName(d.provider, d.label, d.sku)
+                }));
 
             const providers = Array.from(new Set(allDenoms.map((d) => d.provider)));
 
-            // Jika nomor HP sudah terdeteksi dan user belum menekan "Tampilkan Semua", sembunyikan provider lain
             let visibleProviders = providers;
             if (detected && !activeModalShowAllProviders) {
                 const matched = providers.filter((p) => matchesDetectedProvider(p, detected));
@@ -2803,7 +2827,10 @@
             }
 
             chipsContainer.innerHTML = chipList.map((prov) => {
-                const label = prov === 'all' ? 'Semua Provider' : prov;
+                const count = prov === 'all'
+                    ? allDenoms.length
+                    : allDenoms.filter((d) => d.provider === prov).length;
+                const label = prov === 'all' ? `Semua (${count})` : `${prov} (${count})`;
                 const active = activeModalProvider === prov ? 'active' : '';
                 return `<button type="button" class="provider-chip ${active}" data-prov="${escapeHtmlText(prov)}">${escapeHtmlText(label)}</button>`;
             }).join('');
@@ -2815,18 +2842,27 @@
                 });
             });
 
+            const q = (activeModalDenomSearch || '').trim().toLowerCase();
+
             const filtered = allDenoms.filter((d) => {
-                if (activeModalProvider !== 'all') return d.provider === activeModalProvider;
-                if (detected && !activeModalShowAllProviders) {
+                if (activeModalProvider !== 'all' && d.provider !== activeModalProvider) return false;
+                if (activeModalProvider === 'all' && detected && !activeModalShowAllProviders) {
                     const hasMatch = allDenoms.some((x) => matchesDetectedProvider(x.provider, detected));
-                    return hasMatch ? matchesDetectedProvider(d.provider, detected) : true;
+                    if (hasMatch && !matchesDetectedProvider(d.provider, detected)) return false;
                 }
-                return true;
+                if (!q) return true;
+                return d.label.toLowerCase().includes(q)
+                    || d.sku.toLowerCase().includes(q)
+                    || d.provider.toLowerCase().includes(q)
+                    || String(d.price).includes(q);
             });
+
+            const countBadge = document.getElementById('modalDenomCountBadge');
+            if (countBadge) countBadge.textContent = `${filtered.length} produk`;
 
             const denomGrid = document.getElementById('modalDenomGrid');
             if (filtered.length === 0) {
-                denomGrid.innerHTML = `<div style="grid-column:1/-1; font-size:0.8rem; color:var(--text-muted);">Tidak ada produk pada provider ini.</div>`;
+                denomGrid.innerHTML = `<div style="grid-column:1/-1; font-size:0.8rem; color:var(--text-muted);">Tidak ada produk pada filter ini.</div>`;
                 return;
             }
 
@@ -2836,7 +2872,7 @@
                 grouped.get(d.provider).push(d);
             });
 
-            if (!activeModalSelectedDenom || !filtered.some((d) => d.sku === activeModalSelectedDenom.sku)) {
+            if (!activeModalSelectedDenom || !filtered.some((d) => d._uid === activeModalSelectedDenom._uid)) {
                 activeModalSelectedDenom = filtered[0];
                 document.getElementById('modalAmount').value = activeModalSelectedDenom.price || 0;
             }
@@ -2847,11 +2883,12 @@
                     html += `<div class="provider-group-title">${escapeHtmlText(provName)} (${list.length})</div>`;
                 }
                 list.forEach((d) => {
-                    const isSelected = activeModalSelectedDenom && activeModalSelectedDenom.sku === d.sku;
+                    const isSelected = activeModalSelectedDenom && activeModalSelectedDenom._uid === d._uid;
                     html += `
-                        <button type="button" class="denom-option ${isSelected ? 'selected' : ''}" data-sku="${escapeHtmlText(d.sku)}">
+                        <button type="button" class="denom-option ${isSelected ? 'selected' : ''}" data-uid="${escapeHtmlText(d._uid)}">
                             <div class="denom-provider">${escapeHtmlText(provName)}</div>
                             <div class="denom-name">${escapeHtmlText(d.label)}</div>
+                            <div class="denom-sku-mini">${escapeHtmlText(d.sku)}</div>
                             <div class="denom-price">${formatIdr(d.price)}</div>
                         </button>
                     `;
@@ -2862,8 +2899,8 @@
 
             denomGrid.querySelectorAll('.denom-option').forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    const sku = btn.getAttribute('data-sku');
-                    const picked = filtered.find((d) => d.sku === sku);
+                    const uid = btn.getAttribute('data-uid');
+                    const picked = filtered.find((d) => d._uid === uid);
                     if (!picked) return;
                     activeModalSelectedDenom = picked;
                     document.getElementById('modalAmount').value = picked.price || 0;
@@ -2878,9 +2915,12 @@
             activeModalDetectedProvider = '';
             activeModalShowAllProviders = false;
             activeModalSelectedDenom = null;
+            activeModalDenomSearch = '';
 
             document.getElementById('serviceModalTitle').textContent = item.name;
             document.getElementById('modalCustomerId').value = '';
+            const searchInput = document.getElementById('modalDenomSearch');
+            if (searchInput) searchInput.value = '';
             document.getElementById('modalFeedback').textContent = '';
             document.getElementById('modalReceipt').classList.add('hidden');
             const modalActions = document.getElementById('modalReceiptActions');
@@ -3046,6 +3086,14 @@
                     renderModalProviderChipsAndDenoms();
                 }
             });
+
+            const modalDenomSearch = document.getElementById('modalDenomSearch');
+            if (modalDenomSearch) {
+                modalDenomSearch.addEventListener('input', (e) => {
+                    activeModalDenomSearch = e.target.value;
+                    renderModalProviderChipsAndDenoms();
+                });
+            }
 
             document.getElementById('btnToggleAllProviders').addEventListener('click', () => {
                 activeModalShowAllProviders = !activeModalShowAllProviders;
